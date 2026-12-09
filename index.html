@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Digital Trainer Kit Simulator – Online Breadboard &amp; Logic Lab with 74LS ICs</title>
 <meta name="claude:search" content="A virtual digital bread-board trainer for practising digital electronics lab experiments, in a dark three-panel workbench. Place 74LS TTL ICs on the breadboard, run patch cords from data switches, clock, pulsers and power sockets, and watch LED indicators, the seven-segment display, the logic probe and a 4-channel oscilloscope respond. Lab panel covers all 12 experiments with reference circuits, practice mode with live checklists, automatic verification, viva questions and an exam mode without hints.">
 <meta name="description" content="Free online digital IC trainer kit simulator. Wire 74LS chips on a virtual breadboard and practise logic gates, adders, multiplexers, flip-flops, counters and shift registers.">
@@ -1044,7 +1046,6 @@ let saved=null;try{saved=JSON.parse(localStorage.getItem('dbt-sim-v1')||'null')}
 if(saved)loadObj(saved);else rebuild();
 requestAnimationFrame(()=>{fit();requestAnimationFrame(frame)});
 if(location.hash==='#preview'){DEMOS.fa();setTimeout(()=>{$('#toast').style.display='none'},50)}else try{if(!localStorage.getItem('dbt-seen')){localStorage.setItem('dbt-seen','1');setTimeout(tour,400)}}catch(e){}
-window.__sim={S,DEMOS,simulate,NVget:()=>NV,SN:()=>SN,lvAt,DEFS,T:()=>simT,SC,frame,nodeAt,targetAt,occ:()=>OCC};
 }
 </script>
 </body>
