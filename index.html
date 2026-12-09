@@ -67,8 +67,10 @@ kbd{font:600 10px "JetBrains Mono",monospace;border:1px solid var(--line);border
 .zbar button:hover{background:var(--chip)}
 #zp{font:600 11.5px "JetBrains Mono",monospace;color:var(--mut);min-width:42px;text-align:center}
 #tip{position:absolute;pointer-events:none;background:#0b1118f2;border:1px solid var(--line);color:#fff;font-size:12.5px;line-height:1.4;padding:7px 9px;border-radius:8px;max-width:300px;display:none;z-index:5;box-shadow:0 8px 24px #0008}
-#status{position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;align-items:center;padding:6px 12px;background:#0f151ef2;border-top:1px solid var(--line);font:500 11.5px "JetBrains Mono",monospace;color:var(--dim);z-index:3}
-#status b{color:#fca5a5}#hint{flex:1;font-family:Inter,sans-serif;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status-unused{position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;align-items:center;padding:6px 12px;background:#0f151ef2;border-top:1px solid var(--line);font:500 11.5px "JetBrains Mono",monospace;color:var(--dim);z-index:3}
+#status b{color:#fca5a5}#hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(680px,90%);background:#141b25f2;border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:12.5px;color:var(--mut);z-index:3;box-shadow:0 6px 20px #0007;text-align:center}#hint b{color:var(--ink)}
+#prb{position:absolute;right:12px;top:12px;background:#141b25f2;border:1px solid #ff2bd6;border-radius:9px;padding:6px 12px;font:600 12px Inter,sans-serif;z-index:3}#prb:empty{display:none}
+#loupe{position:absolute;width:190px;height:190px;border-radius:50%;overflow:hidden;border:2px solid #ff8a00;background:#0b1016;box-shadow:0 10px 30px #000a;pointer-events:none;display:none;z-index:4}#loupe svg{width:100%;height:100%;display:block}
 #prb b{font-weight:800}
 .tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
 .tabs button{flex:1;border:0;border-radius:0;background:transparent;font-size:12px;font-weight:600;color:var(--dim);padding:10px 4px;border-bottom:2px solid transparent;min-height:38px}
@@ -126,7 +128,6 @@ table.tt td,table.tt th{border:1px solid var(--line);padding:3px 8px;text-align:
   <div class="hsep"></div>
   <button class="hb" id="bExam" title="Hide hover hints, logic levels, pinouts, checks and checklists — like the real exam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="m3 3 18 18"/></svg><span>Exam mode</span></button>
   <button class="hb" id="bTT" title="Generate the truth table of the wired circuit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span>Truth table</span></button>
-  <button class="hb" id="bSave" title="Save, download or open a circuit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span>Save / Load</span></button>
   <button class="hb" id="bClear" title="Remove every IC and wire (Undo brings them back)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Clear board</span></button>
   <button class="hb" id="bHelp" title="Quick tour and keyboard shortcuts (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5"/></svg><span>Help</span></button>
 </header>
@@ -142,9 +143,8 @@ table.tt td,table.tt th{border:1px solid var(--line);padding:3px 8px;text-align:
       </div>
     </div>
     <div class="sec">
-      <div class="lbl"><span>Patch cord colour</span><span id="cname"></span></div>
-      <div id="colors"></div>
-      <div class="row"><label title="Colour cords automatically: red to +5 V, black to ground, yellow from switches, purple for clocks, green to LEDs"><input type="checkbox" id="autoc" checked> Auto colour by function</label></div>
+      <div class="lbl"><span>View</span><span>wires colour themselves</span></div>
+      <div class="row" style="margin-top:0"><label title="Magnifying lens near the cursor so you can hit small holes without zooming (M)"><input type="checkbox" id="loupeC" checked> Magnifier lens <kbd>M</kbd></label></div>
       <div class="row"><span>Wire X-ray</span><input id="wop" type="range" min="15" max="100" value="100" aria-label="Wire opacity"><span id="wopv" class="mono">100%</span></div>
       <div class="row"><button id="bLevels" title="Colour wire ends and IC pins by logic level (green 1, red 0, grey floating) — L" style="width:100%">Show logic levels <kbd>L</kbd></button></div>
     </div>
@@ -157,9 +157,10 @@ table.tt td,table.tt th{border:1px solid var(--line);padding:3px 8px;text-align:
   </aside>
   <div id="stage">
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-    <div class="zbar"><button id="bZo" title="Zoom out (−)">−</button><span id="zp">100%</span><button id="bZi" title="Zoom in (+)">+</button><button id="bFit" title="Fit board to screen (F)">Fit</button><button id="bScope" title="Jump to the oscilloscope">Scope</button></div>
+    <div class="zbar"><button id="bZo" title="Zoom out (−)">−</button><span id="zp">100%</span><button id="bZi" title="Zoom in (+)">+</button><button id="bFit" title="Fit board to screen (F)">Fit</button><button id="bScope" title="Add or remove the oscilloscope on the bench">+ Oscilloscope</button></div>
     <div id="tip"></div>
-    <div id="status"><span id="hint"></span><span id="prb"></span><span id="cnt">ICs: 0 · Wires: 0</span><span id="modeL">TTL (5V)</span><span id="clkinfo"></span></div>
+    <div id="hint" hidden></div><div id="prb"></div><div hidden><span id="cnt"></span><span id="modeL"></span><span id="clkinfo"></span></div>
+    <div id="loupe"><svg id="lsvg" xmlns="http://www.w3.org/2000/svg"><use href="#world"/><circle id="lc" r="7" fill="none" stroke="#ff8a00" stroke-width="1.6"/><circle id="lc2" r="1.2" fill="#ff8a00"/></svg></div>
   </div>
   <aside id="right">
     <div class="tabs" id="tabs">
@@ -187,7 +188,6 @@ table.tt td,table.tt th{border:1px solid var(--line);padding:3px 8px;text-align:
 </div>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <div id="toast"></div>
-<input type="file" id="jFile" accept=".json,application/json" hidden>
 <script>
 {
 const NS='http://www.w3.org/2000/svg';
@@ -362,13 +362,13 @@ defs.innerHTML=`<radialGradient id="metal" cx=".35" cy=".35" r=".8"><stop offset
 <linearGradient id="frame" x1="0" x2="1"><stop offset="0" stop-color="#b9bcc0"/><stop offset=".5" stop-color="#e9eaec"/><stop offset="1" stop-color="#b4b7bb"/></linearGradient>
 <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter>
 <filter id="sh" x="-.2" y="-.2" width="1.5" height="1.5"><feDropShadow dx="1.5" dy="2" stdDeviation="1.5" flood-opacity=".45"/></filter>`;
-const gBoard=el('g',{},svg),gHoles=el('g',{},svg),gHL=el('g',{'pointer-events':'none'},svg),gIC=el('g',{},svg),gW=el('g',{},svg),gOv=el('g',{'pointer-events':'none'},svg),gGd=el('g',{'pointer-events':'none'},svg);let gT;
+const gWorld=el('g',{id:'world'},svg),gBoard=el('g',{},gWorld),gHoles=el('g',{},gWorld),gHL=el('g',{'pointer-events':'none'},gWorld),gIC=el('g',{},gWorld),gW=el('g',{},gWorld),gOv=el('g',{'pointer-events':'none'},gWorld),gGd=el('g',{'pointer-events':'none'},gWorld);let gT;
 
 function addNode(id,x,y,label,base){nodes[id]={id,x,y,label,base:base||id};(BASEH[base||id]=BASEH[base||id]||[]).push(id)}
-function sock(id,x,y,label){addNode(id,x,y,label);SOCKS.push(id);
-  el('circle',{cx:x,cy:y,r:11.5,fill:'url(#metal)',stroke:'#4d4d4d','stroke-width':1},gBoard);
-  el('circle',{cx:x,cy:y,r:7,fill:'#2a2a2a'},gBoard);el('circle',{cx:x,cy:y,r:4.2,fill:'#000'},gBoard);
-  el('path',{d:`M${x-6} ${y-3}a7 7 0 0 1 9-4`,stroke:'#888',fill:'none','stroke-width':1.2},gBoard)}
+function sock(id,x,y,label,G=gBoard){addNode(id,x,y,label);SOCKS.push(id);
+  el('circle',{cx:x,cy:y,r:11.5,fill:'url(#metal)',stroke:'#4d4d4d','stroke-width':1},G);
+  el('circle',{cx:x,cy:y,r:7,fill:'#2a2a2a'},G);el('circle',{cx:x,cy:y,r:4.2,fill:'#000'},G);
+  el('path',{d:`M${x-6} ${y-3}a7 7 0 0 1 9-4`,stroke:'#888',fill:'none','stroke-width':1.2},G)}
 function panel(x,y,w,h,p=gBoard){el('rect',{x,y,width:w,height:h,rx:4,fill:'none',stroke:'#1a1a1a','stroke-width':2.2},p)}
 function knob(cx,cy,r,id){const g=el('g',{},gBoard);el('circle',{cx,cy,r:r+5,fill:'#222'},g);
   for(let i=0;i<24;i++){const a=i*15*Math.PI/180;el('line',{x1:cx+Math.sin(a)*(r+1),y1:cy-Math.cos(a)*(r+1),x2:cx+Math.sin(a)*(r+6),y2:cy-Math.cos(a)*(r+6),stroke:'#000','stroke-width':3},g)}
@@ -516,7 +516,7 @@ const LV_COL={H:'#22c55e',L:'#ef4444',Z:'#9ca3af',X:'#f59e0b',N:'#8b5cf6'};
 function ledColor(i){if(!S.power)return null;const g=lvAt(SN['ledg'+(i+1)]).lvl==='H',r=lvAt(SN['ledr'+(i+1)]).lvl==='H';return g&&r?'#ffb21e':g?'#2bff6a':r?'#ff2b2b':null}
 let accL=null,accN=0,lastChk=0;
 function updateView(){
-  UI.pw.set(S.power,1);UI.pled(S.power?'#ff2020':null);UI.md.set(S.mode==='TTL',0);$('#modeL').textContent=S.mode==='TTL'?'TTL (5V)':'CMOS (15V)';$('#modeL').style.color=S.mode==='TTL'?'':'#fca5a5';
+  if(gSc)gSc.style.display=S.scope?'':'none';$('#bScope').classList.toggle('on',!!S.scope);$('#bScope').textContent=S.scope?'Oscilloscope ✓':'+ Oscilloscope';UI.pw.set(S.power,1);UI.pled(S.power?'#ff2020':null);UI.md.set(S.mode==='TTL',0);$('#modeL').textContent=S.mode==='TTL'?'TTL (5V)':'CMOS (15V)';$('#modeL').style.color=S.mode==='TTL'?'':'#fca5a5';
   S.sw.forEach((v,i)=>UI.sw[i].set(v,v));
   for(let i=0;i<16;i++){if(accL&&accN>1){const t=accL[i];UI.led[i](t.c,t.n/accN)}else UI.led[i](ledColor(i))}
   for(const [k,d] of [['bU_',0],['bL_',1]]){let v=0;['A','B','C','D'].forEach((l,j)=>{v|=bit(lvAt(SN[k+l]))<<j});const m=S.power?SEG7[v]:0;UI.seg[d].forEach((s,j)=>s.setAttribute('fill',(m>>j)&1?'#ff2a1a':'#4a0b0b'))}
@@ -561,7 +561,7 @@ function rebuild(){buildNets();renderICs();renderWires();simulate();save();rende
 
 /* ================= HIT TESTING ================= */
 const YROWS=[];RAILS.forEach(([n,y])=>YROWS.push([y,c=>c%6!==5?'r'+n+c:null]));[1,2].forEach(b=>{for(const r of ROWS)YROWS.push([rowY(b,r),c=>'h'+b+r+c])});
-function nodeAt(x,y){for(const id of SOCKS){const n=nodes[id];if((n.x-x)**2+(n.y-y)**2<14*14)return id}
+function nodeAt(x,y){for(const id of SOCKS){if(!S.scope&&SCOPE_IDS.has(id))continue;const n=nodes[id];if((n.x-x)**2+(n.y-y)**2<14*14)return id}
   const c=Math.round((x-BX)/P);if(c<0||c>=COLS||Math.abs(x-colX(c))>6.5)return null;
   for(const [yy,f] of YROWS)if(Math.abs(y-yy)<=6.5)return f(c);return null}
 function pt(e){const m=svg.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return p}
@@ -579,15 +579,15 @@ function pushUndo(){undoS.push(snapshot());if(undoS.length>100)undoS.shift();red
 function restore(js){const o=JSON.parse(js);S.ics=o.ics.filter(i=>DEFS[i.type]).map(i=>({...i,st:{},last:{},out:{}}));S.wires=o.wires.filter(w=>nodes[w.a]&&nodes[w.b]);sel=null;rebuild()}
 function undo(){if(!undoS.length)return;redoS.push(snapshot());restore(undoS.pop())}
 function redo(){if(!redoS.length)return;undoS.push(snapshot());restore(redoS.pop())}
-function save(){try{localStorage.setItem('dbt-sim-v1',JSON.stringify({power:S.power,mode:S.mode,vvar:S.vvar,freqIdx:S.freqIdx,sw:S.sw,ics:S.ics.map(({id,type,b,c})=>({id,type,b,c})),wires:S.wires,uid:uidN}))}catch(e){}}
-function loadObj(o){S.power=!!o.power;S.mode=o.mode==='CMOS'?'CMOS':'TTL';S.vvar=+o.vvar||5;S.freqIdx=Math.min(6,Math.max(0,o.freqIdx|0));S.sw=Array.isArray(o.sw)&&o.sw.length===16?o.sw.map(v=>v?1:0):Array(16).fill(0);
+function save(){try{localStorage.setItem('dbt-sim-v1',JSON.stringify({power:S.power,mode:S.mode,vvar:S.vvar,freqIdx:S.freqIdx,sw:S.sw,ics:S.ics.map(({id,type,b,c})=>({id,type,b,c})),wires:S.wires,uid:uidN,scope:!!S.scope}))}catch(e){}}
+function loadObj(o){S.power=!!o.power;S.scope=!!o.scope;S.mode=o.mode==='CMOS'?'CMOS':'TTL';S.vvar=+o.vvar||5;S.freqIdx=Math.min(6,Math.max(0,o.freqIdx|0));S.sw=Array.isArray(o.sw)&&o.sw.length===16?o.sw.map(v=>v?1:0):Array(16).fill(0);
   S.ics=(o.ics||[]).filter(i=>DEFS[i.type]).map(i=>({id:String(i.id),type:i.type,b:i.b===2?2:1,c:i.c|0,st:{},last:{},out:{}}));S.wires=(o.wires||[]).filter(w=>nodes[w.a]&&nodes[w.b]).map(w=>({id:String(w.id),a:w.a,b:w.b,color:COLORS.includes(w.color)?w.color:COLORS[0]}));
   uidN=Math.max(uidN,o.uid|0,1+Math.max(0,...S.ics.concat(S.wires).map(x=>+String(x.id).slice(1)||0)));sel=null;rebuild()}
 
 /* ================= INTERACTION ================= */
 let view={x:0,y:0,w:W,h:H};
 function setView(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);const r=svg.getBoundingClientRect();$('#zp').textContent=Math.round(r.width/view.w*100)+'%'}
-function fit(){const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);const all=a>=1.15,FW=all?WT:W,bw=FW+30,bh=H+140;if(bw/bh>a){view.w=bw;view.h=bw/a}else{view.h=bh;view.w=bh*a}view.x=(FW-view.w)/2;view.y=(H-view.h)/2-14;setView()}
+function fit(){const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);const all=S.scope&&a>=1.15,FW=all?WT:W,bw=FW+30,bh=H+140;if(bw/bh>a){view.w=bw;view.h=bw/a}else{view.h=bh;view.w=bh*a}view.x=(FW-view.w)/2;view.y=(H-view.h)/2-14;setView()}
 function zoom(k,cx,cy){if(cx===undefined){cx=view.x+view.w/2;cy=view.y+view.h/2}const nw=view.w*k;if(nw<180||nw>W*3)return;view.x=cx-(cx-view.x)*k;view.y=cy-(cy-view.y)*k;view.w=nw;view.h*=k;setView()}
 new ResizeObserver(()=>{const r=svg.getBoundingClientRect();const a=r.width/Math.max(1,r.height);view.h=view.w/a;setView()}).observe(svg);
 
@@ -609,10 +609,10 @@ svg.addEventListener('pointerdown',e=>{if(e.button===2)return;const p=pt(e);hide
   if(tool==='place'&&!place){toast('Pick an IC from the tray on the left first.');return}
   if(probeMode){const id=nodeAt(p.x,p.y);if(id){probeAt=id;gGd.innerHTML='';const n=nodes[id];el('circle',{cx:n.x,cy:n.y,r:9,fill:'none',stroke:'#ff2bd6','stroke-width':3},gGd);el('path',{d:`M${n.x} ${n.y-9} l14 -30`,stroke:'#ff2bd6','stroke-width':4,'stroke-linecap':'round'},gGd);simulate()}return}
   if(place){const {b,c}=snap(place,p.x,p.y);if(validAt(place,b,c)){pushUndo();S.ics.push({id:uid(),type:place,b,c,st:{},last:{},out:{}});sel={ic:S.ics[S.ics.length-1].id};if(!e.shiftKey){place=null;gOv.innerHTML='';setTool('wire')}rebuild();setHint()}else toast('Cannot place here — the IC must straddle the centre channel on free holes.');return}
-  const id=nodeAt(p.x,p.y);
-  if(id&&!(OCC[id])){if(wiring){if(id===wiring){cancelWire();return}pushUndo();S.wires.push({id:uid(),a:wiring,b:id,color:autoC?autoCol(wiring,id):wcolor});wiring=null;gOv.innerHTML='';rebuild();setHint();return}
-    wiring=id;setHint();drawRubber(p);return}
-  if(id&&OCC[id]&&wiring&&!e.target.closest('[data-wire]')){toast('That hole is already used. Use another hole in the same strip — all 5 holes of a strip are connected.');return}
+  let id=nodeAt(p.x,p.y);
+  if(id&&OCC[id]&&(wiring||OCC[id].ic)){const f=freeNear(id);if(f)id=f;else if(wiring){toast('Every hole in that strip is already used.');return}}
+  if(id&&!(OCC[id])){if(wiring){if(id===wiring){cancelWire();return}finishWire(id);return}
+    wiring=id;wireDrag={x:e.clientX,y:e.clientY};try{svg.setPointerCapture(e.pointerId)}catch(err){}setHint();drawRubber(p);return}
   const w=e.target.closest('[data-wire]');if(w&&!wiring){sel={w:w.dataset.wire};renderWires();renderSel();return}
   const ic=e.target.closest('[data-ic]');if(ic&&!wiring){const o=S.ics.find(x=>x.id===ic.dataset.ic);drag={ic:o,x:p.x,y:p.y,moved:false};svg.setPointerCapture(e.pointerId);return}
   if(wiring){cancelWire();return}
@@ -623,22 +623,35 @@ svg.addEventListener('pointermove',e=>{const p=pt(e);
   if(drag){if(Math.hypot(p.x-drag.x,p.y-drag.y)>5)drag.moved=true;if(drag.moved){const h=half(drag.ic);const {b,c}=snap(drag.ic.type,colX(drag.ic.c)+(h-1)*P/2+(p.x-drag.x),p.y);drag.to={b,c};ghost(drag.ic.type,b,c,validAt(drag.ic.type,b,c,drag.ic.id))}return}
   if(place){const {b,c}=snap(place,p.x,p.y);ghost(place,b,c,validAt(place,b,c));}
   if(wiring)drawRubber(p);
-  hover(p,e)});
+  hover(p,e);loupe(p,e)});
 svg.addEventListener('pointerup',e=>{if(pulHeld>=0){pul[pulHeld]=0;pulHeld=-1;simulate()}
+  if(wireDrag){const d=wireDrag;wireDrag=null;if(wiring&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){const id=targetAt(pt(e));if(id&&id!==wiring)finishWire(id);else cancelWire()}}
   if(pan){pan=null}
   if(drag){const d=drag;drag=null;gOv.innerHTML='';if(d.moved&&d.to){if(validAt(d.ic.type,d.to.b,d.to.c,d.ic.id)){pushUndo();d.ic.b=d.to.b;d.ic.c=d.to.c;rebuild()}else toast('Cannot move there.')}else{sel={ic:d.ic.id};renderICs();renderWires();showPin(d.ic.type)}}});
 window.addEventListener('pointerup',()=>{if(pulHeld>=0){pul[pulHeld]=0;pulHeld=-1;simulate()}});
 svg.addEventListener('wheel',e=>{e.preventDefault();const p=pt(e);
   const c=e.target.closest('[data-ctl]');if(c&&/^(vv|fq|td)/.test(c.dataset.ctl)){control(c.dataset.ctl.split(':')[0]+':'+(e.deltaY<0?1:-1));return}
   zoom(e.deltaY>0?1.12:1/1.12,p.x,p.y)},{passive:false});
-svg.addEventListener('pointerleave',()=>{hideTip();gHL.innerHTML=''});
+svg.addEventListener('pointerleave',()=>{hideTip();gHL.innerHTML='';$('#loupe').style.display='none'});
+let loupeOn=true;try{loupeOn=localStorage.getItem('dbt-loupe')!=='0'}catch(e){}$('#loupeC').checked=loupeOn;
+$('#loupeC').onchange=e=>{loupeOn=e.target.checked;try{localStorage.setItem('dbt-loupe',loupeOn?'1':'0')}catch(err){}if(!loupeOn)$('#loupe').style.display='none'};
+function loupe(p,e){const L=$('#loupe');const r=svg.getBoundingClientRect(),k=r.width/view.w;
+  if(!loupeOn||pan||drag||k>1.5||p.x<0||p.x>(S.scope?WT:W)||p.y<0||p.y>H){L.style.display='none';return}
+  const Z=2.4,half=95/Z;$('#lsvg').setAttribute('viewBox',`${p.x-half} ${p.y-half} ${2*half} ${2*half}`);
+  for(const c of ['#lc','#lc2']){$(c).setAttribute('cx',p.x);$(c).setAttribute('cy',p.y)}
+  const st=$('#stage').getBoundingClientRect();let lx=e.clientX-st.left+28,ly=e.clientY-st.top-220;if(ly<8)ly=e.clientY-st.top+28;if(lx>st.width-200)lx=e.clientX-st.left-218;
+  L.style.left=lx+'px';L.style.top=ly+'px';L.style.display='block'}
+let wireDrag=null;
+function freeNear(id){const n=nodes[id];if(!n)return null;let best=null,bd=1e9;for(const h of BASEH[n.base]||[]){if(OCC[h])continue;const m=nodes[h],d=(m.x-n.x)**2+(m.y-n.y)**2;if(d<bd){bd=d;best=h}}return best}
+function targetAt(p){let id=nodeAt(p.x,p.y);if(id&&OCC[id])id=freeNear(id);return id}
+function finishWire(id){pushUndo();S.wires.push({id:uid(),a:wiring,b:id,color:autoCol(wiring,id)});wiring=null;gOv.innerHTML='';rebuild();setHint()}
 function drawRubber(p){gOv.innerHTML='';const a=nodes[wiring];el('path',{d:wirePath(a,p),stroke:wcolor,'stroke-width':3,fill:'none','stroke-dasharray':'6 4','stroke-linecap':'round'},gOv);el('circle',{cx:a.x,cy:a.y,r:5,fill:'none',stroke:'#ff8a00','stroke-width':2},gOv)}
 function cancelWire(){wiring=null;gOv.innerHTML='';setHint()}
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;
   if(e.key==='Escape'){closeModal();setTool('wire')}
   else if(e.ctrlKey||e.metaKey||e.altKey){}
   else if(/^[pP]$/.test(e.key))setTool(tool==='probe'?'wire':'probe');else if(/^[wW]$/.test(e.key))setTool('wire');else if(/^[iI]$/.test(e.key))setTool('place');else if(/^[rR]$/.test(e.key))setTool(tool==='remove'?'wire':'remove');
-  else if(/^[lL]$/.test(e.key))$('#bLevels').click();else if(/^[fF]$/.test(e.key))fit();else if(e.key==='?')tour();else if(e.key==='+'||e.key==='=')zoom(1/1.2);else if(e.key==='-')zoom(1.2)
+  else if(/^[lL]$/.test(e.key))$('#bLevels').click();else if(/^[mM]$/.test(e.key))$('#loupeC').click();else if(/^[fF]$/.test(e.key))fit();else if(e.key==='?')tour();else if(e.key==='+'||e.key==='=')zoom(1/1.2);else if(e.key==='-')zoom(1.2)
   else if(e.key==='Delete'||e.key==='Backspace'){delSel()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}});
@@ -648,7 +661,7 @@ function delSel(){if(!sel)return;pushUndo();if(sel.w)S.wires=S.wires.filter(x=>x
 const tip=$('#tip');function hideTip(){tip.style.display='none'}
 function describe(root){const out=[];for(const id of SOCKS)if(SN[id]===root)out.push(nodes[id].label.split(' (')[0]);
   for(const ic of S.ics){const d=DEFS[ic.type];for(let p=1;p<=d.pins;p++)if(PN[ic.id][p]===root)out.push(`${icLabel(ic)} ${ic.type} pin ${p} (${d.names[p-1]})`)}return out}
-function hover(p,e){gHL.innerHTML='';const id=nodeAt(p.x,p.y);let html='';
+function hover(p,e){gHL.innerHTML='';const id=nodeAt(p.x,p.y);let html='';if(id){const tg=OCC[id]&&(wiring||OCC[id].ic)?freeNear(id)||id:id,tn=nodes[tg];el('circle',{cx:tn.x,cy:tn.y,r:6.5,fill:'none',stroke:'#ff8a00','stroke-width':2},gHL)}
   const icEl=e.target.closest('[data-ic]');
   if(id){const n=nodes[id],base=n.base;
     for(const h of BASEH[base]||[]){const m=nodes[h];el('rect',{x:m.x-5,y:m.y-5,width:10,height:10,rx:2,fill:'#ffd400',opacity:.55},gHL)}
@@ -669,7 +682,7 @@ function setTool(t){if(t!=='probe'&&probeMode)setProbe(false,1);tool=t;if(t==='p
 function colOf(id){if(!id)return null;if(id==='p5'||id==='vp'||/^r[TMB]\+/.test(id))return COLORS[0];if(/^(g0a|g0b|com|sgnd|m5|vn)$/.test(id)||/^r[TMB]-/.test(id))return COLORS[1];if(/^sw\d/.test(id))return COLORS[2];if(/^(clk|pul\d)$/.test(id))return COLORS[7];if(/^(led|b[UL]_)/.test(id))return COLORS[3];if(/^ch\d/.test(id))return COLORS[6];return null}
 function autoCol(a,b){return colOf(a)||colOf(b)||wcolor}
 function setProbe(on,fromTool){probeMode=on;if(!fromTool){tool=on?'probe':'wire';document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool))}if(!on){probeAt=null;gGd.innerHTML='';$('#prb').textContent=''}else{cancelWire();place=null;gOv.innerHTML='';toast('Logic probe: click any hole, pin or socket to test it. Esc or P to put the probe down.')}setHint();simulate()}
-function setHint(){$('#hint').innerHTML=tool==='remove'?'<b>Remove tool</b> — click a wire or IC to delete it (Esc to stop)':tool==='place'&&!place?'Pick an IC from the tray, then click across a breadboard channel':probeMode?'<b>Logic probe in hand</b> — click any point to read it (COM must be wired to 0). Esc to put it down':place?`Placing <b>${LS(place)}</b> — click the breadboard across a centre channel (Esc to cancel, Shift-click to place several)`:wiring?`Wire started at <b>${esc(nodes[wiring].label||wiring)}</b> — click a socket or free hole to finish (Esc / right-click to cancel)`:'Hover any hole to inspect continuity · click a socket or hole to start a cord · right-click to delete · scroll to zoom'}
+function setHint(){$('#hint').innerHTML=tool==='remove'?'<b>Remove tool</b> — click a wire or IC to delete it (Esc to stop)':tool==='place'&&!place?'Pick an IC from the tray, then click across a breadboard channel':probeMode?'<b>Logic probe in hand</b> — click any point to read it (COM must be wired to 0). Esc to put it down':place?`Placing <b>${LS(place)}</b> — click the breadboard across a centre channel (Esc to cancel, Shift-click to place several)`:wiring?`Wire from <b>${esc(nodes[wiring].label||'breadboard hole')}</b> — click where it should end. Clicking a chip pin or a used hole picks a free hole in the same strip. Esc cancels`:'';$('#hint').hidden=!$('#hint').innerHTML}
 function renderSel(){const el_=$('#sel');if(sel&&sel.ic){const ic=S.ics.find(x=>x.id===sel.ic);if(!ic){el_.innerHTML='';return}const d=DEFS[ic.type];
     el_.innerHTML=`<div class="card"><b>${icLabel(ic)}: ${LS(ic.type)}</b> — ${esc(d.title)}<div style="font-size:13px;color:var(--mut);margin:4px 0">${esc(d.desc)}</div>${ic.burnt?`<div class="chk err">Burnt: ${esc(ic.burnt)}</div>`:''}<div class="grp"><button id="sDel">Remove IC</button>${ic.burnt?'<button id="sRep">Replace with a new chip</button>':''}<button id="sPin">Show pinout</button></div></div>`;
     $('#sDel').onclick=delSel;$('#sPin').onclick=()=>{showPin(ic.type);tab('pin')};if(ic.burnt)$('#sRep').onclick=()=>{ic.burnt=false;ic.st={};ic.last={};renderICs();simulate()}}
@@ -768,7 +781,7 @@ const DEMOS={
   tff:()=>demo('T flip-flop (JK with J=K)',()=>{const u=B.ic('7476',1,26);B.c(sw(1),[u,4]);B.c(sw(1),[u,16]);B.c('pul1',[u,1],OR);B.hi(u,2);B.hi(u,3);B.c([u,15],LR(1),G);B.c([u,14],LR(2),G)},'T = SW1 (J and K tied), CLK = Pulser 1. Q = LED 1'),
   c93:()=>demo('4-bit ripple counter 7493',()=>{const u=B.ic('7493',1,26);B.c('clk',[u,14],OR);B.c([u,12],[u,1],BL);B.lo(u,2);B.lo(u,3);
     [[12,'A'],[9,'B'],[8,'C'],[11,'D']].forEach(([p,l],i)=>{B.c([u,p],LR(i+1),G);B.c([u,p],'bL_'+l,PU)});S.freqIdx=0},'Clock (1 Hz) → CKA; QA → CKB. QA–QD on LED 1–4 and the LSD display'),
-  c93s:()=>demo('Counter waveforms on the oscilloscope',()=>{const u=B.ic('7493',1,26);B.c('clk',[u,14],OR);B.c([u,12],[u,1],BL);B.lo(u,2);B.lo(u,3);B.c('clk','ch1',Y);B.c([u,12],'ch2',G);B.c([u,9],'ch3',PU);B.c([u,11],'ch4',BL);B.w('sgnd',B.rail('T-',45),BK);S.freqIdx=3;SC.td=10;SC.trig=true;SC.run=true},'1 kHz clock on CH1; QA (÷2), QB (÷4), QD (÷16) on CH2–CH4; probe GND clipped to the 0 V rail. Click Scope on the zoom bar to look at it'),
+  c93s:()=>demo('Counter waveforms on the oscilloscope',()=>{const u=B.ic('7493',1,26);B.c('clk',[u,14],OR);B.c([u,12],[u,1],BL);B.lo(u,2);B.lo(u,3);B.c('clk','ch1',Y);B.c([u,12],'ch2',G);B.c([u,9],'ch3',PU);B.c([u,11],'ch4',BL);B.w('sgnd',B.rail('T-',45),BK);S.scope=true;S.freqIdx=3;SC.td=10;SC.trig=true;SC.run=true},'1 kHz clock on CH1; QA (÷2), QB (÷4), QD (÷16) on CH2–CH4; probe GND clipped to the 0 V rail. Turns the oscilloscope add-on on'),
   c90:()=>demo('Decade counter 7490',()=>{const u=B.ic('7490',1,26);B.c('clk',[u,14],OR);B.c([u,12],[u,1],BL);B.lo(u,2);B.lo(u,3);B.lo(u,6);B.lo(u,7);
     [[12,'A'],[9,'B'],[8,'C'],[11,'D']].forEach(([p,l],i)=>{B.c([u,p],LR(i+1),G);B.c([u,p],'bL_'+l,PU)});S.freqIdx=0},'Counts 0–9 on the LSD display at 1 Hz'),
   c193:()=>demo('Up/down counter 74193',()=>{const u=B.ic('74193',1,26);B.c('clk',[u,5],OR);B.c(sw(5),[u,4]);B.c(sw(6),[u,14]);B.c(sw(7),[u,11]);[15,1,10,9].forEach((p,i)=>B.c(sw(i+1),[u,p]));
@@ -817,19 +830,6 @@ const EXPS=[
  {t:'11. Counters (async & sync, parallel load)',b:`<p><b>Asynchronous (ripple):</b> 7493 (0–15) or 7490 (0–9): clock into CKA (pin 14) and connect QA (pin 12) to CKB (pin 1). Ground the reset pins. Power is pin 5 / pin 10!</p><p><b>Mod-N:</b> feed the outputs that are 1 at count N into R0(1), R0(2) — e.g. mod-6 on 7493: QB → R0(1), QC → R0(2).</p><p><b>Synchronous:</b> JK flip-flops on a common clock with J = K = AND of all lower Q's; or 74161/74193.</p><p><b>Parallel load:</b> 74161 (LOAD' = 0 on a clock edge) or 74193 (LOAD' = 0, asynchronous).</p><p>Use the 1 Hz clock so you can watch the LEDs and the seven-segment display.</p><p><b>Oscilloscope:</b> clip the probe GND to 0 V, put the clock on CH1 and QA, QB, QD on CH2–CH4, set the clock to 1 kHz and press AUTOSET. Each stage has half the frequency of the one before it (frequency division) — sketch these timing diagrams in your record.</p>`,d:[['Ripple 7493',DEMOS.c93],['Decade 7490',DEMOS.c90],['Sync JK counter',DEMOS.jkc],['74161 with load',DEMOS.c161],['74193 up/down',DEMOS.c193],['Waveforms on oscilloscope',DEMOS.c93s]]},
  {t:'12. Shift registers (SISO, SIPO, PISO, PIPO)',b:`<p><b>With 7474s:</b> Q of each stage → D of the next, common clock. SISO output = last Q; SIPO = read all Q's.</p><p><b>74194 universal:</b> S1 S0 = 00 hold, 01 shift right (SR input), 10 shift left (SL input), 11 parallel load (PIPO / PISO).</p><p><b>7495:</b> MODE = 0 shift right on CLK1, MODE = 1 parallel load on CLK2.</p><p><b>Ring counter:</b> 74194 with QD → SR, load 1000 first. <b>Johnson counter:</b> QD' (via a 7404) → SR.</p>`,d:[['74194 universal',DEMOS.sr194],['SISO / SIPO with 7474',DEMOS.siso]]},
 ];
-const VIVA=[
- [["Why are NAND and NOR called universal gates?","Any Boolean function — including NOT, AND and OR — can be built from NAND gates alone, or from NOR gates alone."],["What happens to an unconnected TTL input?","It floats HIGH and is read as logic 1. Good practice is to tie every used input to a switch, +5 V or 0 V."],["Which pins power a 14-pin 74xx chip?","Pin 14 = VCC (+5 V) and pin 7 = GND. Exceptions: 7483 (5/12), 7476 (5/13), 7490 and 7493 (5/10), 7473 (4/11)."],["Which gate outputs 1 only when its inputs differ?","XOR (7486). XNOR (74266) outputs 1 when the inputs are equal."]],
- [["What is a K-map used for?","To minimise a Boolean expression by grouping adjacent 1s (for SOP) or 0s (for POS) in groups of 1, 2, 4, 8…"],["SOP vs POS?","SOP is an OR of AND terms (minterms); POS is an AND of OR terms (maxterms)."],["What is a don't-care condition?","An input combination that never occurs or whose output doesn't matter; it may be taken as 0 or 1 to make bigger groups."],["Why use a multi-level circuit?","Factoring can cut the number of gate inputs and ICs, at the cost of more levels and more propagation delay."]],
- [["Sum and carry of a full adder?","S = A⊕B⊕Cin and Cout = AB + Cin(A⊕B)."],["How does a 7483 subtract?","XOR every B bit with M = 1 and feed M into C0: A + B' + 1 = A − B in 2's complement."],["What does the final carry mean when subtracting?","Carry 1: the result is positive and correct. Carry 0: the result is negative and in 2's-complement form."],["How many half adders make a full adder?","Two half adders plus one OR gate."]],
- [["Why is Gray code used?","Only one bit changes between successive values, which avoids glitches in shaft encoders and counters."],["How do you convert binary to Gray?","The MSB stays the same; every other Gray bit is the XOR of two neighbouring binary bits."],["What is Excess-3 code?","BCD + 3 (0011). It is self-complementing, which made decimal subtraction easier."],["Is Excess-3 a weighted code?","No — it is non-weighted."]],
- [["How do you make NOT from a NAND gate?","Tie both inputs together (or tie one input to 1)."],["How many NAND gates make an XOR?","Four."],["How do you turn AND–OR logic into NAND-only?","Replace every gate with a NAND: NAND–NAND is equivalent to AND–OR (double inversion)."],["And for NOR-only?","Start from a POS (OR–AND) form; NOR–NOR is equivalent to OR–AND."]],
- [["What is a multiplexer?","A data selector: n select lines route one of 2ⁿ inputs to a single output."],["What does the strobe G' of the 74151 do?","It is an active-LOW enable: it must be 0 for the MUX to work; 1 forces Y = 0."],["How can an 8:1 MUX make any 3-variable function?","Put the variables on the select lines and tie each data input to 0 or 1 from the truth table."],["How is a decoder used as a de-multiplexer?","Feed the data into an enable input; the select lines decide which output receives it."]],
- [["Encoder vs decoder?","An encoder turns 2ⁿ input lines into an n-bit code; a decoder turns an n-bit code into one of 2ⁿ output lines."],["What is a priority encoder?","When several inputs are active it outputs the code of the highest-priority one (74148, 74147)."],["Why does the selected 74138 output read 0?","Its outputs are active-LOW: the chosen line goes LOW, the rest stay HIGH."],["What does the trainer's BCD decoder do?","It converts a 4-bit BCD digit on D C B A into the seven segment signals a–g."]],
- [["How many partial products in a 4×4 multiplier?","Sixteen — each is an AND of one A bit and one B bit."],["What is the largest product of two 4-bit numbers?","15 × 15 = 225, which needs 8 bits."],["Why are the partial-product rows shifted?","Each row is multiplied by a higher power of 2 (B1 × 2, B2 × 4, B3 × 8)."],["Which ICs does this circuit use?","Four 7408 (16 AND gates) and three 7483 4-bit adders."]],
- [["What is an accumulator?","A register that holds a running result: each clock adds the input to what it already stores."],["Why is a register needed in the feedback path?","Without storage the adder output would feed straight back into itself — an unstable combinational loop."],["What happens on overflow?","The carry out C4 becomes 1 and the 4-bit result wraps around."],["Which ICs can store the 4 bits?","A 74175 quad D flip-flop, or a 74194 in parallel-load mode."]],
- [["What is the invalid state of a NAND S'R' latch?","S' = R' = 0: both Q and Q' go to 1, and releasing both together leaves an unpredictable state."],["Latch vs flip-flop?","A latch responds to the level of its inputs; a flip-flop changes only on a clock edge."],["What does J = K = 1 do?","The JK flip-flop toggles on every active clock edge."],["What are PRESET and CLEAR?","Asynchronous inputs that force Q = 1 or Q = 0 regardless of the clock (active-LOW on 7474 and 7476)."]],
- [["Asynchronous vs synchronous counter?","Ripple: each flip-flop is clocked by the previous one, so delays add up. Synchronous: all flip-flops share one clock."],["What is the modulus of a counter?","The number of states before it repeats — 10 for a decade counter."],["How do you make a mod-6 counter with a 7493?","Feed QB and QC into R0(1) and R0(2): it resets the moment it reaches 6 (0110)."],["What does each ripple stage do to the frequency?","It divides it by 2 — you can see this on the oscilloscope."]],
- [["Name the four kinds of shift register.","SISO, SIPO, PISO and PIPO."],["What do S1 S0 select on a 74194?","00 hold, 01 shift right, 10 shift left, 11 parallel load."],["What is a ring counter?","A shift register whose output feeds back to its input, so a single 1 circulates."],["What is a Johnson counter?","A shift register with the inverted output fed back; n flip-flops give 2n states."]]];
 let LAB={i:0,j:0};
 $('#expSel').innerHTML='<option value="-1">Free workbench (open sandbox)</option>'+EXPS.map((x,i)=>`<option value="${i}">Exp ${esc(x.t)}</option>`).join('');
 function renderLab(){const i=LAB.i,box=$('#labBody');$('#expSel').value=String(i);
@@ -838,7 +838,7 @@ function renderLab(){const i=LAB.i,box=$('#labBody');$('#expSel').value=String(i
   const x=EXPS[i],L=j=>`${i+1}${String.fromCharCode(65+j)}`;$('#labBtns').hidden=false;
   $('#pills').innerHTML=x.d.map((d,j)=>`<button class="pill${j===LAB.j?' on':''}" data-pj="${j}" title="${esc(d[0])}">${L(j)}</button>`).join('');
   $('#subT').textContent=`${L(LAB.j)}. ${x.d[LAB.j][0]}`;
-  box.innerHTML=`<div class="card"><h4>Objective &amp; theory</h4>${x.b}</div>${VIVA[i]?`<div class="card viva"><h4>Viva &amp; lab exam questions</h4>${VIVA[i].map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`:''}`}
+  box.innerHTML=`<div class="card"><h4>Objective &amp; theory</h4>${x.b}</div>`}
 $('#expSel').onchange=e=>{LAB.i=+e.target.value;LAB.j=0;renderLab()};
 $('#p-exps').onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if(d.pj!==undefined){LAB.j=+d.pj;renderLab()}
@@ -862,14 +862,15 @@ $('#p-guide').innerHTML=`<h3>What this trainer is</h3><p>A <b>digital bread-boar
 <li><b>LOGIC PROBE</b> — connect COM to 0, touch DATA to any point: red '0' = LOW, green '1' = HIGH, neither = floating.</li>
 <li><b>Breadboard</b> — rows of 5 holes are connected vertically (a–e of a column, f–j of a column). The long red/blue rows are power rails, connected along their whole length. ICs sit across the centre channel.</li></ul>
 <h3>Lab routine (do this every time)</h3><ol><li>Power OFF. MODE on TTL.</li><li>Place the IC across the channel, notch left. Find VCC and GND in the pinout — not always 14/7 (7483: 5/12, 7476: 5/13, 7490/7493: 5/10, 7473: 4/11).</li><li>Wire +5 and 0 to the rails, then rails to VCC and GND.</li><li>Wire inputs from data switches and outputs to LEDs.</li><li>Power ON, test every input combination, fill the truth table.</li><li>If something looks wrong, check with the logic probe: power pins first, then inputs, then outputs.</li></ol>
-<h3>Using this simulator</h3><ul><li>Click a socket or hole, then another, to run a wire. Cords are coloured automatically by function (turn it off in the left panel to pick colours yourself).</li><li>Hover a hole: its connected strip lights up and the tooltip lists everything joined to it.</li><li>Right-click a wire or IC to remove it; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li><li>Unconnected TTL inputs read as 1 — just like real chips. The <b>Checks</b> tab tells you about missing power, floating inputs, shorts and wrong mode.</li><li>Wrong power or 15 V on a TTL chip burns it out, as it would in the lab.</li><li>Your board is saved in this browser automatically.</li></ul>
-<h3>Oscilloscope (on the bench, right of the trainer)</h3><p>A 4-channel digital storage scope. Clip <b>PROBE GND</b> to the circuit 0 V, then wire CH1–CH4 to the points you want to see. TIME/DIV sets how much time fits on the screen (10 divisions). TRIGGER on CH1 ↑ keeps a repeating waveform still. AUTOSET picks a time base. RUN/STOP freezes the picture. The bottom row shows the measured frequency of each channel. Use the <b>Scope</b> button on the zoom bar to jump to it.</p>
+<h3>Using this simulator</h3><ul><li>Click a socket or hole, then another, to run a wire. Cords colour themselves by function: red to +5 V, black to ground, yellow from switches, purple from the clock and pulsers, green to LEDs, blue for jumpers.</li><li>Hover a hole: its connected strip lights up and the tooltip lists everything joined to it.</li><li>Right-click a wire or IC to remove it; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li><li>Unconnected TTL inputs read as 1 — just like real chips. The <b>Checks</b> tab tells you about missing power, floating inputs, shorts and wrong mode.</li><li>Wrong power or 15 V on a TTL chip burns it out, as it would in the lab.</li><li>Your board is saved in this browser automatically.</li></ul>
+<h3>Oscilloscope (add-on, on the bench right of the trainer)</h3><p>A 4-channel digital storage scope. Clip <b>PROBE GND</b> to the circuit 0 V, then wire CH1–CH4 to the points you want to see. TIME/DIV sets how much time fits on the screen (10 divisions). TRIGGER on CH1 ↑ keeps a repeating waveform still. AUTOSET picks a time base. RUN/STOP freezes the picture. The bottom row shows the measured frequency of each channel. It is an add-on: switch it on with the <b>+ Oscilloscope</b> button on the zoom bar.</p>
 <h3>Practice mode and Exam mode</h3><p><b>Practice</b> (the blue button in the Lab panel) clears the board and gives you a live checklist of every connection. Each line ticks off as you wire it, wrong connections are flagged, “show” points at both ends on the board, and <b>Verify circuit</b> compares your truth table with the correct one. If you use two chips of the same type, the first one you placed is #1.</p><p><b>Exam mode</b> (toolbar) hides hover hints, logic levels, the Checks tab and the checklists, so you have to work it out like in the real exam.</p>`;
 
 /* ================= OSCILLOSCOPE ================= */
 const CHC=['#ffd400','#22d3ee','#f472b6','#4ade80'];
-function rbtn(x,y,w,h,ctl){const g=el('g',{'data-ctl':ctl,cursor:'pointer'},gBoard);el('rect',{x,y,width:w,height:h,rx:6,fill:'#4b5058',stroke:'#1f2226'},g);return tx(x+w/2,y+h/2+4.5,'',12,g,{fill:'#f3f4f6'})}
-function drawScope(){const g=gBoard,X=SCX,x0=X+25,y0=90;
+let gSc;const SCOPE_IDS=new Set(['ch1','ch2','ch3','ch4','sgnd']);
+function rbtn(x,y,w,h,ctl){const g=el('g',{'data-ctl':ctl,cursor:'pointer'},gSc);el('rect',{x,y,width:w,height:h,rx:6,fill:'#4b5058',stroke:'#1f2226'},g);return tx(x+w/2,y+h/2+4.5,'',12,g,{fill:'#f3f4f6'})}
+function drawScope(){gSc=el('g',{style:'display:none'},gBoard);const g=gSc,X=SCX,x0=X+25,y0=90;
   el('rect',{x:X,y:30,width:525,height:640,rx:18,fill:'#2f3339',stroke:'#14161a','stroke-width':2},g);
   el('rect',{x:X+8,y:38,width:509,height:624,rx:13,fill:'none',stroke:'#4b5058'},g);
   tx(X+22,64,'DIGITAL STORAGE OSCILLOSCOPE',14,g,{fill:'#e5e7eb','text-anchor':'start'});tx(X+505,64,'4 CH',12,g,{fill:'#9ca3af','text-anchor':'end'});
@@ -884,8 +885,8 @@ function drawScope(){const g=gBoard,X=SCX,x0=X+25,y0=90;
   b(X+418,160,'−','td:-1');b(X+482,160,'+','td:1');
   UI.runT=rbtn(X+398,190,104,34,'run');tx(X+450,252,'TRIGGER',11,g,{fill:'#d1d5db','font-weight':'400'});UI.trigT=rbtn(X+398,260,104,34,'trig');rbtn(X+398,312,104,34,'auto').textContent='AUTOSET';
   tx(X+262,470,'PROBE INPUTS',12,g,{fill:'#d1d5db'});
-  CHC.forEach((c,k)=>{const x=X+60+k*92;el('circle',{cx:x,cy:530,r:17,fill:'none',stroke:c,'stroke-width':3},g);tx(x,503,'CH'+(k+1),12,g,{fill:c});sock('ch'+(k+1),x,530,'Oscilloscope CH'+(k+1)+' probe tip')});
-  el('circle',{cx:X+450,cy:530,r:17,fill:'none',stroke:'#9ca3af','stroke-width':3},g);tx(X+450,503,'PROBE GND',11,g,{fill:'#d1d5db'});sock('sgnd',X+450,530,'Oscilloscope probe ground clip (connect to circuit 0 V)');
+  CHC.forEach((c,k)=>{const x=X+60+k*92;el('circle',{cx:x,cy:530,r:17,fill:'none',stroke:c,'stroke-width':3},g);tx(x,503,'CH'+(k+1),12,g,{fill:c});sock('ch'+(k+1),x,530,'Oscilloscope CH'+(k+1)+' probe tip',g)});
+  el('circle',{cx:X+450,cy:530,r:17,fill:'none',stroke:'#9ca3af','stroke-width':3},g);tx(X+450,503,'PROBE GND',11,g,{fill:'#d1d5db'});sock('sgnd',X+450,530,'Oscilloscope probe ground clip (connect to circuit 0 V)',g);
   tx(X+262,596,'Clip PROBE GND to the circuit 0 V, then wire the',11,g,{fill:'#9ca3af','font-weight':'400'});tx(X+262,612,'channel inputs to the points you want to watch.',11,g,{fill:'#9ca3af','font-weight':'400'});
 }
 function scopeRec(){if(noRec||!SC.run||!UI.tr)return;const v=[1,2,3,4].map(k=>{const l=lvAt(SN['ch'+k]).lvl;return l==='H'?1:l==='L'?0:2});const key=v.join('');if(key===SC.lastKey)return;SC.lastKey=key;SC.buf.push([simT,...v]);if(SC.buf.length>40000)SC.buf.splice(0,20000)}
@@ -895,7 +896,7 @@ const fmtT=t=>t<1e-3?Math.round(t*1e6)+' µs':t<1?Math.round(t*1e3)+' ms':t+' s'
 function scopeUI(){if(!UI.tdr)return;UI.tdr.textContent=fmtT(TDS[SC.td])+'/div';UI.runT.textContent=SC.run?'RUN':'STOPPED';UI.trigT.textContent=SC.trig?'CH1 ↑ edge':'AUTO (free)';UI.scInfo.textContent=(SC.trig?'Trig CH1 ↑':'Free run')+'  ·  '+fmtT(TDS[SC.td])+'/div'}
 function autoset(){let f=null,k=0;for(;k<4;k++){f=chanFreq(k);if(f)break}if(!f){toast('Autoset: no repeating signal found on any channel.');return}
   const target=3/f/10;const i=TDS.findIndex(t=>t>=target);SC.td=i<0?TDS.length-1:i;SC.trig=true;SC.run=true;toast('Autoset: '+fmtF(f)+' on CH'+(k+1))}
-function drawScopeTraces(){if(!SC.run||!UI.tr)return;const x0=SCX+25,y0=90,span=TDS[SC.td]*10,buf=SC.buf,now=simT;
+function drawScopeTraces(){if(!S.scope||!SC.run||!UI.tr)return;const x0=SCX+25,y0=90,span=TDS[SC.td]*10,buf=SC.buf,now=simT;
   const ok=SN.sgnd===SN.g0a;UI.scMsg.textContent=ok?(S.power?'':'Trainer power is OFF'):'Probe GND not connected to circuit 0 V';
   if(!ok){UI.tr.forEach(p=>p.setAttribute('d',''));UI.meas.forEach(m=>m.textContent='');return}
   let start=now-span;
@@ -941,7 +942,7 @@ function runSeq(R,steps){S.power=true;S.mode='TTL';S.sw=Array(16).fill(0);pul=[0
 const stepName=s=>s.all!==undefined?'set all input switches to '+s.all:s.t?'toggle data switch '+s.t:s.p==='clk'?'one clock pulse':'press Pulser '+s.p.slice(3);
 function startPractice(i,j){CAPTURE={};EXPS[i].d[j][1]();const spec=CAPTURE.spec;CAPTURE=null;if(!spec)return;
   const R=makeRef(spec);if(!R){rebuild();return}R.src=[i,j];
-  pushUndo();S.ics=[];S.wires=[];S.power=false;S.mode='TTL';S.sw=Array(16).fill(0);sel=null;place=null;cancelWire();PR=R;rebuild();renderPractice(true);tab('exps');$('#side').scrollTop=0;
+  pushUndo();S.ics=[];S.wires=[];S.power=false;S.mode='TTL';S.sw=Array(16).fill(0);sel=null;place=null;cancelWire();PR=R;rebuild();renderPractice(true);tab('exps');$('#right').scrollTop=0;
   toast('Practice: '+R.name+'. Board cleared and power OFF (Undo brings your old board back).',4500)}
 let prKey='';
 function renderPractice(force){const box=$('#prac');if(!box)return;if(!PR){box.innerHTML='';prKey='';return}
@@ -1000,33 +1001,24 @@ let tT;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.style.dis
 
 /* ================= TOOLBAR ================= */
 const CNAMES=['Red (+5V)','Black (GND)','Yellow (Input)','Green (Output)','Blue (Signal)','Orange (Jumper)','White (Probe)','Purple (Clock)'];
-function renderColors(){$('#colors').innerHTML=COLORS.map((c,i)=>`<button class="sw${c===wcolor?' sel':''}" data-c="${c}" style="background:${c}" title="${CNAMES[i]}" aria-label="${CNAMES[i]}"></button>`).join('');$('#cname').textContent=CNAMES[COLORS.indexOf(wcolor)]}
-renderColors();$('#colors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;wcolor=b.dataset.c;renderColors()};
-$('#autoc').onchange=e=>{autoC=e.target.checked};
 document.querySelector('.tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)};
 $('#bHelp').onclick=()=>tour();
 function tour(){modal(`<h3>Welcome to the Digital Bread-Board Trainer Simulator</h3><p>Practise every experiment of your digital logic lab on a virtual copy of the trainer. Everything works like the real board: chips need +5 V and 0 V wired by hand, open TTL inputs read as 1, and wrong power burns a chip.</p>
-<div class="steps"><div><b>1 · Power the breadboard</b>Run cords from <b>+5</b> and <b>0</b> (fixed supply) to the red and blue rails.</div><div><b>2 · Place chips</b>Pick an IC in the left tray and click across a breadboard channel. Notch on the left, pin 1 bottom-left.</div><div><b>3 · Wire it up</b>Click a socket or hole, then another. Hover any hole to see what it is connected to.</div><div><b>4 · Power ON and test</b>Flip the data switches, watch the LEDs, probe points with <kbd>P</kbd>, view waveforms on the scope.</div></div>
+<div class="steps"><div><b>1 · Power the breadboard</b>Run cords from <b>+5</b> and <b>0</b> (fixed supply) to the red and blue rails.</div><div><b>2 · Place chips</b>Pick an IC in the left tray and click across a breadboard channel. Notch on the left, pin 1 bottom-left.</div><div><b>3 · Wire it up</b>Click a socket or hole, then another — or press, drag and release. The magnifier lens shows small holes up close, and clicking a chip pin puts the wire in a free hole of that pin's strip.</div><div><b>4 · Power ON and test</b>Flip the data switches, watch the LEDs, probe points with <kbd>P</kbd>, view waveforms on the scope.</div></div>
 <p>The <b>Lab</b> panel on the right has every experiment: load a reference circuit to study it, then press <b>Practice &amp; verify</b> to wire it yourself with a live checklist and an automatic check. Turn on <b>Exam mode</b> when you're ready to go without hints.</p>
-<table class="tt" style="width:100%"><tr><th>Key</th><th style="text-align:left">Action</th><th>Key</th><th style="text-align:left">Action</th></tr><tr><td>W</td><td style="text-align:left">Wire tool</td><td>L</td><td style="text-align:left">Show logic levels</td></tr><tr><td>I</td><td style="text-align:left">Place IC</td><td>F</td><td style="text-align:left">Fit board</td></tr><tr><td>P</td><td style="text-align:left">Logic probe</td><td>+ / −</td><td style="text-align:left">Zoom</td></tr><tr><td>R</td><td style="text-align:left">Remove tool</td><td>Ctrl+Z / Y</td><td style="text-align:left">Undo / redo</td></tr><tr><td>Esc</td><td style="text-align:left">Cancel</td><td>Delete</td><td style="text-align:left">Delete selection</td></tr></table>`)}
+<table class="tt" style="width:100%"><tr><th>Key</th><th style="text-align:left">Action</th><th>Key</th><th style="text-align:left">Action</th></tr><tr><td>W</td><td style="text-align:left">Wire tool</td><td>L</td><td style="text-align:left">Show logic levels</td></tr><tr><td>I</td><td style="text-align:left">Place IC</td><td>F</td><td style="text-align:left">Fit board</td></tr><tr><td>P</td><td style="text-align:left">Logic probe</td><td>+ / −</td><td style="text-align:left">Zoom</td></tr><tr><td>R</td><td style="text-align:left">Remove tool</td><td>Ctrl+Z / Y</td><td style="text-align:left">Undo / redo</td></tr><tr><td>Esc</td><td style="text-align:left">Cancel</td><td>Delete</td><td style="text-align:left">Delete selection</td></tr><tr><td>M</td><td style="text-align:left">Magnifier lens on/off</td><td></td><td></td></tr></table>`)}
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
 $('#bClear').onclick=()=>{if(!S.ics.length&&!S.wires.length)return;pushUndo();S.ics=[];S.wires=[];sel=null;rebuild();toast('Board cleared — Undo brings it back.')};
 $('#bLevels').onclick=e=>{levels=!levels;e.target.classList.toggle('on',levels);renderWires();renderICs();simulate()};
 $('#bTT').onclick=truthTable;
 $('#wop').oninput=e=>{gW.style.opacity=e.target.value/100;$('#wopv').textContent=e.target.value+'%'};
 $('#bZi').onclick=()=>zoom(1/1.25);
-$('#bScope').onclick=()=>{const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);view.h=720;view.w=view.h*a;if(view.w<600){view.w=600;view.h=600/a}view.x=SCX+262-view.w/2;view.y=350-view.h/2;setView()};
+$('#bScope').onclick=()=>setScope(!S.scope);
+function setScope(on){if(!on&&S.wires.some(w=>SCOPE_IDS.has(w.a)||SCOPE_IDS.has(w.b))){pushUndo();S.wires=S.wires.filter(w=>!SCOPE_IDS.has(w.a)&&!SCOPE_IDS.has(w.b))}S.scope=on;rebuild();if(on){const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);if(a>=1.15)fit();else{view.h=760;view.w=view.h*a;if(view.w<620){view.w=620;view.h=620/a}view.x=SCX+262-view.w/2;view.y=350-view.h/2;setView()}toast('Oscilloscope added to the bench. Clip PROBE GND to 0 V, then wire CH1–CH4.')}else{fit();toast('Oscilloscope removed (its probe wires too).')}}
 $('#bExam').onclick=e=>{exam=!exam;e.currentTarget.classList.toggle('on',exam);if(exam&&levels){levels=false;$('#bLevels').classList.remove('on');renderWires();renderICs()}$('#bLevels').disabled=exam;hideTip();showPin($('#pinSel').value);lastChk=0;renderChecks();renderPractice(true);simulate();toast(exam?'Exam mode ON: no hover hints, logic levels, pinouts, checks or checklists.':'Exam mode OFF')};$('#bZo').onclick=()=>zoom(1.25);$('#bFit').onclick=fit;
-$('#bSave').onclick=()=>{modal(`<h3>Save / Load circuit</h3><p>Your board is saved automatically in this browser. To keep a copy elsewhere, copy this text into a file; paste one back to load it.</p><textarea id="js"></textarea><div class="grp" style="margin-top:8px"><button id="jDl" class="primary">Download .json file</button><button id="jOpen">Open .json file</button><button id="jCopy">Copy text</button><button id="jLoad">Load from text</button></div>`);
-  $('#jDl').onclick=()=>{save();const t=$('#js').value||localStorage.getItem('dbt-sim-v1')||'';try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='dbt16-circuit.json';document.body.appendChild(a);a.click();a.remove();toast('Downloaded dbt16-circuit.json')}catch(e){toast('Download blocked here — use Copy text instead.')}};
-  $('#jOpen').onclick=()=>$('#jFile').click();
-  $('#js').value=localStorage.getItem?(()=>{try{return localStorage.getItem('dbt-sim-v1')||''}catch(e){return ''}})():'';
-  $('#jCopy').onclick=()=>{navigator.clipboard.writeText($('#js').value).then(()=>toast('Copied'),()=>{$('#js').select();toast('Press Ctrl+C to copy')})};
-  $('#jLoad').onclick=()=>{try{pushUndo();loadObj(JSON.parse($('#js').value));closeModal();toast('Circuit loaded')}catch(e){toast('That text is not a valid saved circuit.')}}};
 $('#pinSel').innerHTML=CATS.map(c=>`<optgroup label="${c}">${Object.values(DEFS).filter(d=>d.cat===c).map(d=>`<option value="${d.name}">${LS(d.name)} — ${esc(d.title)}</option>`).join('')}</optgroup>`).join('');
 $('#pinSel').onchange=e=>showPin(e.target.value);
 
-$('#jFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{pushUndo();loadObj(JSON.parse(t));closeModal();toast('Loaded '+f.name)}catch(err){toast('That file is not a saved circuit.')}});e.target.value=''};
 /* ================= CLOCK LOOP ================= */
 let lastT=performance.now();
 function frame(t){const dt=Math.min(.1,(t-lastT)/1000);lastT=t;const t0=simT;
@@ -1046,7 +1038,7 @@ let saved=null;try{saved=JSON.parse(localStorage.getItem('dbt-sim-v1')||'null')}
 if(saved)loadObj(saved);else rebuild();
 requestAnimationFrame(()=>{fit();requestAnimationFrame(frame)});
 try{if(!localStorage.getItem('dbt-seen')){localStorage.setItem('dbt-seen','1');setTimeout(tour,400)}}catch(e){}
-window.__sim={S,DEMOS,simulate,NVget:()=>NV,SN:()=>SN,lvAt,DEFS,T:()=>simT,SC,frame};
+window.__sim={S,DEMOS,simulate,NVget:()=>NV,SN:()=>SN,lvAt,DEFS,T:()=>simT,SC,frame,nodeAt,targetAt,occ:()=>OCC};
 }
 </script>
 </body>
