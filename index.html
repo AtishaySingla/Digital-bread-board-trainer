@@ -70,7 +70,7 @@ kbd{font:600 10px "JetBrains Mono",monospace;border:1px solid var(--line);border
 #status-unused{position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;align-items:center;padding:6px 12px;background:#0f151ef2;border-top:1px solid var(--line);font:500 11.5px "JetBrains Mono",monospace;color:var(--dim);z-index:3}
 #status b{color:#fca5a5}#hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(680px,90%);background:#141b25f2;border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:12.5px;color:var(--mut);z-index:3;box-shadow:0 6px 20px #0007;text-align:center}#hint b{color:var(--ink)}
 #prb{position:absolute;right:12px;top:12px;background:#141b25f2;border:1px solid #ff2bd6;border-radius:9px;padding:6px 12px;font:600 12px Inter,sans-serif;z-index:3}#prb:empty{display:none}
-#loupe{position:absolute;width:190px;height:190px;border-radius:50%;overflow:hidden;border:2px solid #ff8a00;background:#0b1016;box-shadow:0 10px 30px #000a;pointer-events:none;display:none;z-index:4}#loupe svg{width:100%;height:100%;display:block}
+
 #prb b{font-weight:800}
 .tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
 .tabs button{flex:1;border:0;border-radius:0;background:transparent;font-size:12px;font-weight:600;color:var(--dim);padding:10px 4px;border-bottom:2px solid transparent;min-height:38px}
@@ -144,8 +144,8 @@ table.tt td,table.tt th{border:1px solid var(--line);padding:3px 8px;text-align:
     </div>
     <div class="sec">
       <div class="lbl"><span>View</span><span>wires colour themselves</span></div>
-      <div class="row" style="margin-top:0"><label title="Magnifying lens near the cursor so you can hit small holes without zooming (M)"><input type="checkbox" id="loupeC" checked> Magnifier lens <kbd>M</kbd></label></div>
       <div class="row"><span>Wire X-ray</span><input id="wop" type="range" min="15" max="100" value="100" aria-label="Wire opacity"><span id="wopv" class="mono">100%</span></div>
+      <div class="row"><button id="bScope" title="Add or remove the oscilloscope on the bench" style="width:100%">+ Oscilloscope</button></div>
       <div class="row"><button id="bLevels" title="Colour wire ends and IC pins by logic level (green 1, red 0, grey floating) — L" style="width:100%">Show logic levels <kbd>L</kbd></button></div>
     </div>
     <div class="sec" style="border-bottom:0">
@@ -157,10 +157,8 @@ table.tt td,table.tt th{border:1px solid var(--line);padding:3px 8px;text-align:
   </aside>
   <div id="stage">
     <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-    <div class="zbar"><button id="bZo" title="Zoom out (−)">−</button><span id="zp">100%</span><button id="bZi" title="Zoom in (+)">+</button><button id="bFit" title="Fit board to screen (F)">Fit</button><button id="bScope" title="Add or remove the oscilloscope on the bench">+ Oscilloscope</button></div>
     <div id="tip"></div>
     <div id="hint" hidden></div><div id="prb"></div><div hidden><span id="cnt"></span><span id="modeL"></span><span id="clkinfo"></span></div>
-    <div id="loupe"><svg id="lsvg" xmlns="http://www.w3.org/2000/svg"><use href="#world"/><circle id="lc" r="7" fill="none" stroke="#ff8a00" stroke-width="1.6"/><circle id="lc2" r="1.2" fill="#ff8a00"/></svg></div>
   </div>
   <aside id="right">
     <div class="tabs" id="tabs">
@@ -586,10 +584,9 @@ function loadObj(o){S.power=!!o.power;S.scope=!!o.scope;S.mode=o.mode==='CMOS'?'
 
 /* ================= INTERACTION ================= */
 let view={x:0,y:0,w:W,h:H};
-function setView(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);const r=svg.getBoundingClientRect();$('#zp').textContent=Math.round(r.width/view.w*100)+'%'}
-function fit(){const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);const all=S.scope&&a>=1.15,FW=all?WT:W,bw=FW+30,bh=H+140;if(bw/bh>a){view.w=bw;view.h=bw/a}else{view.h=bh;view.w=bh*a}view.x=(FW-view.w)/2;view.y=(H-view.h)/2-14;setView()}
-function zoom(k,cx,cy){if(cx===undefined){cx=view.x+view.w/2;cy=view.y+view.h/2}const nw=view.w*k;if(nw<180||nw>W*3)return;view.x=cx-(cx-view.x)*k;view.y=cy-(cy-view.y)*k;view.w=nw;view.h*=k;setView()}
-new ResizeObserver(()=>{const r=svg.getBoundingClientRect();const a=r.width/Math.max(1,r.height);view.h=view.w/a;setView()}).observe(svg);
+function setView(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)}
+function fit(){const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);const FW=S.scope?WT:W,bw=FW+12,bh=H+12;if(bw/bh>a){view.w=bw;view.h=bw/a}else{view.h=bh;view.w=bh*a}view.x=(FW-view.w)/2;view.y=(H-view.h)/2;setView()}
+new ResizeObserver(()=>fit()).observe(svg);
 
 function control(ctl,e){const [k,v]=ctl.split(':');
   if(k==='power'){S.power=!S.power;if(!S.power){S.ics.forEach(i=>{i.st={};i.last={}})}toast(S.power?'Power ON':'Power OFF')}
@@ -605,7 +602,7 @@ svg.addEventListener('contextmenu',e=>{e.preventDefault();if(wiring){cancelWire(
   if(w){pushUndo();S.wires=S.wires.filter(x=>x.id!==w.dataset.wire);sel=null;rebuild()}else if(i){pushUndo();S.ics=S.ics.filter(x=>x.id!==i.dataset.ic);sel=null;rebuild()}});
 svg.addEventListener('pointerdown',e=>{if(e.button===2)return;const p=pt(e);hideTip();
   const c=e.target.closest('[data-ctl]');if(c){control(c.dataset.ctl,e);return}
-  if(tool==='remove'){const w=e.target.closest('[data-wire]'),i=e.target.closest('[data-ic]');if(w||i){pushUndo();if(w)S.wires=S.wires.filter(x=>x.id!==w.dataset.wire);else S.ics=S.ics.filter(x=>x.id!==i.dataset.ic);sel=null;rebuild()}else{pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};svg.setPointerCapture(e.pointerId)}return}
+  if(tool==='remove'){const w=e.target.closest('[data-wire]'),i=e.target.closest('[data-ic]');if(w||i){pushUndo();if(w)S.wires=S.wires.filter(x=>x.id!==w.dataset.wire);else S.ics=S.ics.filter(x=>x.id!==i.dataset.ic);sel=null;rebuild()}return}
   if(tool==='place'&&!place){toast('Pick an IC from the tray on the left first.');return}
   if(probeMode){const id=nodeAt(p.x,p.y);if(id){probeAt=id;gGd.innerHTML='';const n=nodes[id];el('circle',{cx:n.x,cy:n.y,r:9,fill:'none',stroke:'#ff2bd6','stroke-width':3},gGd);el('path',{d:`M${n.x} ${n.y-9} l14 -30`,stroke:'#ff2bd6','stroke-width':4,'stroke-linecap':'round'},gGd);simulate()}return}
   if(place){const {b,c}=snap(place,p.x,p.y);if(validAt(place,b,c)){pushUndo();S.ics.push({id:uid(),type:place,b,c,st:{},last:{},out:{}});sel={ic:S.ics[S.ics.length-1].id};if(!e.shiftKey){place=null;gOv.innerHTML='';setTool('wire')}rebuild();setHint()}else toast('Cannot place here — the IC must straddle the centre channel on free holes.');return}
@@ -617,30 +614,20 @@ svg.addEventListener('pointerdown',e=>{if(e.button===2)return;const p=pt(e);hide
   const ic=e.target.closest('[data-ic]');if(ic&&!wiring){const o=S.ics.find(x=>x.id===ic.dataset.ic);drag={ic:o,x:p.x,y:p.y,moved:false};svg.setPointerCapture(e.pointerId);return}
   if(wiring){cancelWire();return}
   if(sel){sel=null;renderICs();renderWires()}
-  pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};svg.setPointerCapture(e.pointerId)});
+});
 svg.addEventListener('pointermove',e=>{const p=pt(e);
-  if(pan){const r=svg.getBoundingClientRect(),s=view.w/r.width;view.x=pan.vx-(e.clientX-pan.x)*s;view.y=pan.vy-(e.clientY-pan.y)*s;setView();return}
   if(drag){if(Math.hypot(p.x-drag.x,p.y-drag.y)>5)drag.moved=true;if(drag.moved){const h=half(drag.ic);const {b,c}=snap(drag.ic.type,colX(drag.ic.c)+(h-1)*P/2+(p.x-drag.x),p.y);drag.to={b,c};ghost(drag.ic.type,b,c,validAt(drag.ic.type,b,c,drag.ic.id))}return}
   if(place){const {b,c}=snap(place,p.x,p.y);ghost(place,b,c,validAt(place,b,c));}
   if(wiring)drawRubber(p);
-  hover(p,e);loupe(p,e)});
+  hover(p,e)});
 svg.addEventListener('pointerup',e=>{if(pulHeld>=0){pul[pulHeld]=0;pulHeld=-1;simulate()}
   if(wireDrag){const d=wireDrag;wireDrag=null;if(wiring&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){const id=targetAt(pt(e));if(id&&id!==wiring)finishWire(id);else cancelWire()}}
   if(pan){pan=null}
   if(drag){const d=drag;drag=null;gOv.innerHTML='';if(d.moved&&d.to){if(validAt(d.ic.type,d.to.b,d.to.c,d.ic.id)){pushUndo();d.ic.b=d.to.b;d.ic.c=d.to.c;rebuild()}else toast('Cannot move there.')}else{sel={ic:d.ic.id};renderICs();renderWires();showPin(d.ic.type)}}});
 window.addEventListener('pointerup',()=>{if(pulHeld>=0){pul[pulHeld]=0;pulHeld=-1;simulate()}});
-svg.addEventListener('wheel',e=>{e.preventDefault();const p=pt(e);
-  const c=e.target.closest('[data-ctl]');if(c&&/^(vv|fq|td)/.test(c.dataset.ctl)){control(c.dataset.ctl.split(':')[0]+':'+(e.deltaY<0?1:-1));return}
-  zoom(e.deltaY>0?1.12:1/1.12,p.x,p.y)},{passive:false});
-svg.addEventListener('pointerleave',()=>{hideTip();gHL.innerHTML='';$('#loupe').style.display='none'});
-let loupeOn=true;try{loupeOn=localStorage.getItem('dbt-loupe')!=='0'}catch(e){}$('#loupeC').checked=loupeOn;
-$('#loupeC').onchange=e=>{loupeOn=e.target.checked;try{localStorage.setItem('dbt-loupe',loupeOn?'1':'0')}catch(err){}if(!loupeOn)$('#loupe').style.display='none'};
-function loupe(p,e){const L=$('#loupe');const r=svg.getBoundingClientRect(),k=r.width/view.w;
-  if(!loupeOn||pan||drag||k>1.5||p.x<0||p.x>(S.scope?WT:W)||p.y<0||p.y>H){L.style.display='none';return}
-  const Z=2.4,half=95/Z;$('#lsvg').setAttribute('viewBox',`${p.x-half} ${p.y-half} ${2*half} ${2*half}`);
-  for(const c of ['#lc','#lc2']){$(c).setAttribute('cx',p.x);$(c).setAttribute('cy',p.y)}
-  const st=$('#stage').getBoundingClientRect();let lx=e.clientX-st.left+28,ly=e.clientY-st.top-220;if(ly<8)ly=e.clientY-st.top+28;if(lx>st.width-200)lx=e.clientX-st.left-218;
-  L.style.left=lx+'px';L.style.top=ly+'px';L.style.display='block'}
+svg.addEventListener('wheel',e=>{const c=e.target.closest('[data-ctl]');if(c&&/^(vv|fq|td)/.test(c.dataset.ctl)){e.preventDefault();control(c.dataset.ctl.split(':')[0]+':'+(e.deltaY<0?1:-1));return}
+},{passive:false});
+svg.addEventListener('pointerleave',()=>{hideTip();gHL.innerHTML=''});
 let wireDrag=null;
 function freeNear(id){const n=nodes[id];if(!n)return null;let best=null,bd=1e9;for(const h of BASEH[n.base]||[]){if(OCC[h])continue;const m=nodes[h],d=(m.x-n.x)**2+(m.y-n.y)**2;if(d<bd){bd=d;best=h}}return best}
 function targetAt(p){let id=nodeAt(p.x,p.y);if(id&&OCC[id])id=freeNear(id);return id}
@@ -651,7 +638,7 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,sele
   if(e.key==='Escape'){closeModal();setTool('wire')}
   else if(e.ctrlKey||e.metaKey||e.altKey){}
   else if(/^[pP]$/.test(e.key))setTool(tool==='probe'?'wire':'probe');else if(/^[wW]$/.test(e.key))setTool('wire');else if(/^[iI]$/.test(e.key))setTool('place');else if(/^[rR]$/.test(e.key))setTool(tool==='remove'?'wire':'remove');
-  else if(/^[lL]$/.test(e.key))$('#bLevels').click();else if(/^[mM]$/.test(e.key))$('#loupeC').click();else if(/^[fF]$/.test(e.key))fit();else if(e.key==='?')tour();else if(e.key==='+'||e.key==='=')zoom(1/1.2);else if(e.key==='-')zoom(1.2)
+  else if(/^[lL]$/.test(e.key))$('#bLevels').click();else if(e.key==='?')tour()
   else if(e.key==='Delete'||e.key==='Backspace'){delSel()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}});
@@ -742,7 +729,7 @@ let CAPTURE=null;
 function buildInto(fn){S.ics=[];S.wires=[];refreshOcc();B.w('p5',B.rail('T+',0),RD);B.w('g0a',B.rail('T-',1),BK);B.w('p5',B.rail('M+',0),RD);B.w('g0a',B.rail('M-',1),BK);fn()}
 function demo(name,fn,tips){if(CAPTURE){CAPTURE.spec={name,fn,tips};return}
   pushUndo();sel=null;place=null;cancelWire();try{buildInto(fn)}catch(err){console.error(err);toast('Demo error: '+err.message)}
-  S.power=true;S.mode='TTL';S.sw=Array(16).fill(0);rebuild();toast('Loaded demo: '+name+(tips?' — '+tips:''),5000);tab('exps')}
+  S.power=true;S.mode='TTL';S.sw=Array(16).fill(0);rebuild();fit();toast('Loaded demo: '+name+(tips?' — '+tips:''),5000);tab('exps')}
 const sw=n=>'sw'+n,LR=n=>'ledr'+n,LG=n=>'ledg'+n;
 const DEMOS={
   gate:t=>demo(LS(t),()=>{const ic=B.ic(t,1,26);DEFS[t].gates.forEach((g,k)=>{if(k>1)return;g.i.forEach((p,j)=>B.c(sw(k*4+j+1),[ic,p]));B.c([ic,g.o],LR(k+1),G)})},'gate 1 inputs on SW1…, output on LED 1; gate 2 inputs on SW5…, output on LED 2'),
@@ -1004,18 +991,17 @@ const CNAMES=['Red (+5V)','Black (GND)','Yellow (Input)','Green (Output)','Blue 
 document.querySelector('.tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)};
 $('#bHelp').onclick=()=>tour();
 function tour(){modal(`<h3>Welcome to the Digital Bread-Board Trainer Simulator</h3><p>Practise every experiment of your digital logic lab on a virtual copy of the trainer. Everything works like the real board: chips need +5 V and 0 V wired by hand, open TTL inputs read as 1, and wrong power burns a chip.</p>
-<div class="steps"><div><b>1 · Power the breadboard</b>Run cords from <b>+5</b> and <b>0</b> (fixed supply) to the red and blue rails.</div><div><b>2 · Place chips</b>Pick an IC in the left tray and click across a breadboard channel. Notch on the left, pin 1 bottom-left.</div><div><b>3 · Wire it up</b>Click a socket or hole, then another — or press, drag and release. The magnifier lens shows small holes up close, and clicking a chip pin puts the wire in a free hole of that pin's strip.</div><div><b>4 · Power ON and test</b>Flip the data switches, watch the LEDs, probe points with <kbd>P</kbd>, view waveforms on the scope.</div></div>
+<div class="steps"><div><b>1 · Power the breadboard</b>Run cords from <b>+5</b> and <b>0</b> (fixed supply) to the red and blue rails.</div><div><b>2 · Place chips</b>Pick an IC in the left tray and click across a breadboard channel. Notch on the left, pin 1 bottom-left.</div><div><b>3 · Wire it up</b>Click a socket or hole, then another — or press, drag and release. Clicking a chip pin puts the wire in a free hole of that pin's strip.</div><div><b>4 · Power ON and test</b>Flip the data switches, watch the LEDs, probe points with <kbd>P</kbd>, view waveforms on the scope.</div></div>
 <p>The <b>Lab</b> panel on the right has every experiment: load a reference circuit to study it, then press <b>Practice &amp; verify</b> to wire it yourself with a live checklist and an automatic check. Turn on <b>Exam mode</b> when you're ready to go without hints.</p>
-<table class="tt" style="width:100%"><tr><th>Key</th><th style="text-align:left">Action</th><th>Key</th><th style="text-align:left">Action</th></tr><tr><td>W</td><td style="text-align:left">Wire tool</td><td>L</td><td style="text-align:left">Show logic levels</td></tr><tr><td>I</td><td style="text-align:left">Place IC</td><td>F</td><td style="text-align:left">Fit board</td></tr><tr><td>P</td><td style="text-align:left">Logic probe</td><td>+ / −</td><td style="text-align:left">Zoom</td></tr><tr><td>R</td><td style="text-align:left">Remove tool</td><td>Ctrl+Z / Y</td><td style="text-align:left">Undo / redo</td></tr><tr><td>Esc</td><td style="text-align:left">Cancel</td><td>Delete</td><td style="text-align:left">Delete selection</td></tr><tr><td>M</td><td style="text-align:left">Magnifier lens on/off</td><td></td><td></td></tr></table>`)}
+<table class="tt" style="width:100%"><tr><th>Key</th><th style="text-align:left">Action</th><th>Key</th><th style="text-align:left">Action</th></tr><tr><td>W</td><td style="text-align:left">Wire tool</td><td>L</td><td style="text-align:left">Show logic levels</td></tr><tr><td>I</td><td style="text-align:left">Place IC</td><td>?</td><td style="text-align:left">This help</td></tr><tr><td>P</td><td style="text-align:left">Logic probe</td><td></td><td></td></tr><tr><td>R</td><td style="text-align:left">Remove tool</td><td>Ctrl+Z / Y</td><td style="text-align:left">Undo / redo</td></tr><tr><td>Esc</td><td style="text-align:left">Cancel</td><td>Delete</td><td style="text-align:left">Delete selection</td></tr></table>`)}
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
 $('#bClear').onclick=()=>{if(!S.ics.length&&!S.wires.length)return;pushUndo();S.ics=[];S.wires=[];sel=null;rebuild();toast('Board cleared — Undo brings it back.')};
 $('#bLevels').onclick=e=>{levels=!levels;e.target.classList.toggle('on',levels);renderWires();renderICs();simulate()};
 $('#bTT').onclick=truthTable;
 $('#wop').oninput=e=>{gW.style.opacity=e.target.value/100;$('#wopv').textContent=e.target.value+'%'};
-$('#bZi').onclick=()=>zoom(1/1.25);
 $('#bScope').onclick=()=>setScope(!S.scope);
-function setScope(on){if(!on&&S.wires.some(w=>SCOPE_IDS.has(w.a)||SCOPE_IDS.has(w.b))){pushUndo();S.wires=S.wires.filter(w=>!SCOPE_IDS.has(w.a)&&!SCOPE_IDS.has(w.b))}S.scope=on;rebuild();if(on){const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);if(a>=1.15)fit();else{view.h=760;view.w=view.h*a;if(view.w<620){view.w=620;view.h=620/a}view.x=SCX+262-view.w/2;view.y=350-view.h/2;setView()}toast('Oscilloscope added to the bench. Clip PROBE GND to 0 V, then wire CH1–CH4.')}else{fit();toast('Oscilloscope removed (its probe wires too).')}}
-$('#bExam').onclick=e=>{exam=!exam;e.currentTarget.classList.toggle('on',exam);if(exam&&levels){levels=false;$('#bLevels').classList.remove('on');renderWires();renderICs()}$('#bLevels').disabled=exam;hideTip();showPin($('#pinSel').value);lastChk=0;renderChecks();renderPractice(true);simulate();toast(exam?'Exam mode ON: no hover hints, logic levels, pinouts, checks or checklists.':'Exam mode OFF')};$('#bZo').onclick=()=>zoom(1.25);$('#bFit').onclick=fit;
+function setScope(on){if(!on&&S.wires.some(w=>SCOPE_IDS.has(w.a)||SCOPE_IDS.has(w.b))){pushUndo();S.wires=S.wires.filter(w=>!SCOPE_IDS.has(w.a)&&!SCOPE_IDS.has(w.b))}S.scope=on;rebuild();fit();if(on){toast('Oscilloscope added to the bench. Clip PROBE GND to 0 V, then wire CH1–CH4.')}else{toast('Oscilloscope removed (its probe wires too).')}}
+$('#bExam').onclick=e=>{exam=!exam;e.currentTarget.classList.toggle('on',exam);if(exam&&levels){levels=false;$('#bLevels').classList.remove('on');renderWires();renderICs()}$('#bLevels').disabled=exam;hideTip();showPin($('#pinSel').value);lastChk=0;renderChecks();renderPractice(true);simulate();toast(exam?'Exam mode ON: no hover hints, logic levels, pinouts, checks or checklists.':'Exam mode OFF')};
 $('#pinSel').innerHTML=CATS.map(c=>`<optgroup label="${c}">${Object.values(DEFS).filter(d=>d.cat===c).map(d=>`<option value="${d.name}">${LS(d.name)} — ${esc(d.title)}</option>`).join('')}</optgroup>`).join('');
 $('#pinSel').onchange=e=>showPin(e.target.value);
 
