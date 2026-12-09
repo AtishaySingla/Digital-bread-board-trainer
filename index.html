@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digital Bread-Board Trainer Simulator</title>
+<meta name="claude:search" content="A virtual digital bread-board trainer for practising digital electronics lab experiments, in a dark three-panel workbench. Place 74LS TTL ICs on the breadboard, run patch cords from data switches, clock, pulsers and power sockets, and watch LED indicators, the seven-segment display, the logic probe and a 4-channel oscilloscope respond. Lab panel covers all 12 experiments with reference circuits, practice mode with live checklists, automatic verification, viva questions and an exam mode without hints.">
+<meta name="description" content="Practise all 12 digital logic lab experiments on a virtual digital bread-board trainer: 74LS ICs, patch cords, logic probe, oscilloscope, practice checklists, auto-verification and exam mode.">
+<meta name="theme-color" content="#0d1219">
+<meta property="og:title" content="Digital Trainer Simulator">
+<meta property="og:description" content="Wire up 74LS chips on a virtual bread-board trainer and practise every digital logic lab experiment before your exam.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='12' fill='%23c8102e'/%3E%3Crect x='18' y='16' width='28' height='32' rx='3' fill='%23161b22'/%3E%3Cg fill='%23e5e7eb'%3E%3Crect x='12' y='20' width='6' height='3'/%3E%3Crect x='12' y='28' width='6' height='3'/%3E%3Crect x='12' y='36' width='6' height='3'/%3E%3Crect x='46' y='20' width='6' height='3'/%3E%3Crect x='46' y='28' width='6' height='3'/%3E%3Crect x='46' y='36' width='6' height='3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lab workbench software — calm, dense, precise.
+   IDEA: an engineer's bench: tool rack on the left, the trainer in the middle, the lab manual on the right.
+   PICTURE: the full trainer board, interactive, centre stage.
+   COLOUR and TYPE: night slate #0d1219, panel #141b25, signal blue #3b82f6, trainer red #c8102e; Inter + JetBrains Mono.
+   LAYOUT: 52px header; 268px tools | board | 380px lab panel; stacks on narrow screens. */
+:root{color-scheme:dark;--bg:#0d1219;--panel:#141b25;--panel2:#18212d;--chip:#1d2735;--line:#283447;--ink:#eef2f7;--mut:#9aaac0;--dim:#6f819b;--acc:#3b82f6;--accs:rgba(59,130,246,.2);--red:#c8102e;--ok:#22c55e;--warn:#f59e0b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--chip);border:1px solid var(--line);border-radius:7px;padding:5px 10px;min-height:30px;cursor:pointer;transition:background .12s,border-color .12s}
+button:hover{border-color:#3b4b63;background:#223044}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button.on{background:var(--accs);border-color:var(--acc);color:#dbeafe}
+button:disabled{opacity:.45;cursor:not-allowed}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+#app{display:grid;grid-template-rows:52px minmax(0,1fr);height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.badge{background:var(--red);color:#fff;font:800 11px "JetBrains Mono",monospace;padding:4px 8px;border-radius:6px;white-space:nowrap}
+.brand b{display:block;font-size:14px;line-height:1.2}.brand small{display:block;font-size:11px;color:var(--dim)}
+.hb{display:inline-flex;align-items:center;gap:6px;background:transparent;font-size:12.5px;font-weight:600;color:var(--mut);white-space:nowrap}
+.hb svg{width:14px;height:14px;flex:none}.hb.on{color:#dbeafe}
+.hsep{width:1px;height:24px;background:var(--line)}
+main{display:grid;grid-template-columns:268px minmax(0,1fr) 380px;min-height:0}
+aside{background:var(--panel);overflow:auto;min-height:0}
+#left{border-right:1px solid var(--line)}#right{border-left:1px solid var(--line);display:flex;flex-direction:column}
+.sec{padding:12px 14px;border-bottom:1px solid var(--line)}
+.lbl{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.lbl span:last-child{letter-spacing:0;text-transform:none;font-weight:600}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tools button{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;padding:7px 9px;justify-content:flex-start}
+.tools svg{width:15px;height:15px;flex:none}.tools kbd{margin-left:auto}
+kbd{font:600 10px "JetBrains Mono",monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--dim);background:var(--bg)}
+#colors{display:flex;gap:7px;flex-wrap:wrap}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #0006;padding:0;min-height:0}
+.sw.sel{outline:2px solid #fff;outline-offset:2px}
+.row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);margin-top:9px}
+.row input[type=range]{flex:1;accent-color:var(--acc)}
+.row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#icq{width:100%;min-height:34px;border-radius:7px;border:1px solid var(--line);background:var(--bg);padding:4px 10px;font-size:13px}
+#icl h3{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:14px 0 6px}
+.icr{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;margin-bottom:5px;background:var(--panel2);text-align:left;border-radius:8px}
+.icr.sel{border-color:var(--acc);background:var(--accs)}
+.icn{flex:1;line-height:1.25}.icn b{display:block;font:700 12.5px "JetBrains Mono",monospace}.icn small{color:var(--dim);font-size:11.5px}
+.pc,.pwr{font:700 10px "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--mut);white-space:nowrap}
+.pwr{color:#fbbf24;border-color:#7c5a12}
+#stage{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,#172231,#0a0f15 75%);touch-action:none}
+#stage::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff0d 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
+#svg{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.zbar{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:4px;background:#141b25ee;border:1px solid var(--line);border-radius:10px;padding:4px;z-index:3;box-shadow:0 6px 20px #0006}
+.zbar button{min-height:28px;padding:3px 9px;font-size:12.5px;font-weight:600;background:transparent;border-color:transparent}
+.zbar button:hover{background:var(--chip)}
+#zp{font:600 11.5px "JetBrains Mono",monospace;color:var(--mut);min-width:42px;text-align:center}
+#tip{position:absolute;pointer-events:none;background:#0b1118f2;border:1px solid var(--line);color:#fff;font-size:12.5px;line-height:1.4;padding:7px 9px;border-radius:8px;max-width:300px;display:none;z-index:5;box-shadow:0 8px 24px #0008}
+#status{position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;align-items:center;padding:6px 12px;background:#0f151ef2;border-top:1px solid var(--line);font:500 11.5px "JetBrains Mono",monospace;color:var(--dim);z-index:3}
+#status b{color:#fca5a5}#hint{flex:1;font-family:Inter,sans-serif;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prb b{font-weight:800}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;font-size:12px;font-weight:600;color:var(--dim);padding:10px 4px;border-bottom:2px solid transparent;min-height:38px}
+.tabs button.act{color:#93c5fd;border-bottom-color:var(--acc)}
+#badge{background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:10.5px;margin-left:5px}
+.pane{padding:12px 14px 40px;display:none}.pane.act{display:block}
+.pane h3{margin:14px 0 6px;font-size:14px}.pane p,.pane li{font-size:13px;color:#d3dbe6}
+select.big{width:100%;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:4px 8px;font-weight:600}
+#pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+.pill{min-height:26px;padding:2px 10px;font:700 11.5px "JetBrains Mono",monospace;border-radius:6px}
+.pill.on{background:var(--accs);border-color:var(--acc);color:#dbeafe}
+#subT{font-weight:700;font-size:14.5px;margin:6px 0 10px}
+#labBtns{display:grid;grid-template-columns:1fr auto;gap:8px}
+.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.primary:hover{background:#2f6fe0}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+.card h4{margin:0 0 8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.card p{margin:6px 0}.card ol,.card ul{padding-left:18px;margin:6px 0}
+.viva{border-color:#7c5a12;background:#231d10}.viva h4{color:#fbbf24}
+.viva details{border-top:1px dashed #4a3a14;padding:6px 0}.viva summary{cursor:pointer;font-weight:600;font-size:13px}.viva details p{color:#e9dcc0}
+.k{font-family:"JetBrains Mono",monospace;font-size:12px;background:var(--bg);padding:0 4px;border-radius:4px}
+.chk{padding:8px 10px;border-radius:8px;margin:7px 0;font-size:12.5px;border-left:3px solid;background:var(--panel2)}
+.chk.err{border-color:#ef4444;background:#2a1418}.chk.warn{border-color:var(--warn);background:#2a2110}.chk.info{border-color:var(--acc);background:#132036}.chk.ok{border-color:var(--ok);background:#10261a}
+table.tt{border-collapse:collapse;font:12px "JetBrains Mono",monospace;margin:6px 0}
+table.tt td,table.tt th{border:1px solid var(--line);padding:3px 8px;text-align:center}table.tt th{background:var(--chip)}
+.grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#prac ul{list-style:none;padding:0;margin:6px 0}
+#prac li{display:flex;gap:6px;align-items:baseline;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--line)}
+#prac li.ok{color:#86efac}#prac li button{margin-left:auto;min-height:22px;padding:0 8px;font-size:11px;flex:none}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+#sel .card{margin:0 0 4px}
+.pin svg{width:100%;height:auto;color:var(--ink)}
+.scroll{overflow-x:auto}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 60px #000a}
+#modal h3{margin:0 0 10px;font-size:17px}
+#modal textarea{width:100%;height:200px;font:12px "JetBrains Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.steps div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.steps div>b:first-child{display:block;margin-bottom:3px}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#0b1118;border:1px solid var(--line);color:#fff;padding:9px 14px;border-radius:9px;font-size:13px;display:none;z-index:30;max-width:90vw;box-shadow:0 10px 30px #0009}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a3647;border-radius:6px;border:2px solid var(--panel)}::-webkit-scrollbar-track{background:transparent}
+@media(max-width:1250px){main{grid-template-columns:240px minmax(0,1fr) 330px}.hb span{display:none}}
+@media(max-width:980px){body{overflow:auto}#app{height:auto;grid-template-rows:auto auto}header{flex-wrap:wrap;padding:8px 12px}
+  main{grid-template-columns:1fr;grid-template-areas:"stage" "right" "left"}#stage{grid-area:stage;height:78vh}#left{grid-area:left;border-right:0;border-top:1px solid var(--line)}#right{grid-area:right;border-left:0;border-top:1px solid var(--line)}
+  .steps{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand"><span class="badge">LOGIC LAB</span><div><b>Digital Bread-Board Trainer Simulator</b><small>Strict hardware realism · all 12 digital logic lab experiments</small></div></div>
+  <button class="hb" id="bUndo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
+  <button class="hb" id="bRedo" title="Redo (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span>Redo</span></button>
+  <div class="hsep"></div>
+  <button class="hb" id="bExam" title="Hide hover hints, logic levels, pinouts, checks and checklists — like the real exam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="m3 3 18 18"/></svg><span>Exam mode</span></button>
+  <button class="hb" id="bTT" title="Generate the truth table of the wired circuit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg><span>Truth table</span></button>
+  <button class="hb" id="bSave" title="Save, download or open a circuit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span>Save / Load</span></button>
+  <button class="hb" id="bClear" title="Remove every IC and wire (Undo brings them back)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span>Clear board</span></button>
+  <button class="hb" id="bHelp" title="Quick tour and keyboard shortcuts (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.5"/></svg><span>Help</span></button>
+</header>
+<main>
+  <aside id="left">
+    <div class="sec">
+      <div class="lbl"><span>Workbench tools</span><span>Esc = cancel</span></div>
+      <div class="tools">
+        <button data-tool="wire" class="on" title="Click a socket or hole, then another, to run a patch cord (W)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18c4 0 4-12 8-12s4 12 8 12"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="18" r="2"/></svg>Wire<kbd>W</kbd></button>
+        <button data-tool="place" title="Pick an IC from the tray, then click the breadboard (I)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="16" rx="1"/><path d="M3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3"/></svg>Place IC<kbd>I</kbd></button>
+        <button data-tool="probe" title="Pick up the logic probe and touch any point (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14 4 6 6-9 9H5v-6z"/><path d="M5 19 2 22"/></svg>Probe<kbd>P</kbd></button>
+        <button data-tool="remove" title="Click any wire or IC to remove it (R). Right-click also removes."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Remove<kbd>R</kbd></button>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="lbl"><span>Patch cord colour</span><span id="cname"></span></div>
+      <div id="colors"></div>
+      <div class="row"><label title="Colour cords automatically: red to +5 V, black to ground, yellow from switches, purple for clocks, green to LEDs"><input type="checkbox" id="autoc" checked> Auto colour by function</label></div>
+      <div class="row"><span>Wire X-ray</span><input id="wop" type="range" min="15" max="100" value="100" aria-label="Wire opacity"><span id="wopv" class="mono">100%</span></div>
+      <div class="row"><button id="bLevels" title="Colour wire ends and IC pins by logic level (green 1, red 0, grey floating) — L" style="width:100%">Show logic levels <kbd>L</kbd></button></div>
+    </div>
+    <div class="sec" style="border-bottom:0">
+      <div id="sel"></div>
+      <div class="lbl"><span id="trayT">74xx TTL IC tray</span><span style="color:#93c5fd">Click to place</span></div>
+      <input id="icq" type="search" placeholder="Search 7400, 7483, mux, counter…">
+      <div id="icl"></div>
+    </div>
+  </aside>
+  <div id="stage">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="zbar"><button id="bZo" title="Zoom out (−)">−</button><span id="zp">100%</span><button id="bZi" title="Zoom in (+)">+</button><button id="bFit" title="Fit board to screen (F)">Fit</button><button id="bScope" title="Jump to the oscilloscope">Scope</button></div>
+    <div id="tip"></div>
+    <div id="status"><span id="hint"></span><span id="prb"></span><span id="cnt">ICs: 0 · Wires: 0</span><span id="modeL">TTL (5V)</span><span id="clkinfo"></span></div>
+  </div>
+  <aside id="right">
+    <div class="tabs" id="tabs">
+      <button data-t="exps" class="act">Lab (1–12)</button>
+      <button data-t="pin">Pinout</button>
+      <button data-t="checks">Faults<span id="badge" hidden>0</span></button>
+      <button data-t="guide">Trainer guide</button>
+    </div>
+    <div class="pane act" id="p-exps">
+      <select id="expSel" class="big" aria-label="Experiment"></select>
+      <div id="pills"></div>
+      <div id="subT"></div>
+      <div id="labBtns"><button class="primary" data-act="practice" title="Clear the board and wire it yourself with a live checklist and auto-verification">▶ Practice &amp; verify</button><button data-act="ref" title="Load a pre-wired working reference circuit to study every wire">Load reference</button></div>
+      <div id="prac"></div>
+      <div id="labBody"></div>
+    </div>
+    <div class="pane" id="p-pin">
+      <select id="pinSel" class="big" aria-label="IC"></select>
+      <div id="pinOut" class="pin"></div>
+    </div>
+    <div class="pane" id="p-checks"><div id="chkl"></div></div>
+    <div class="pane" id="p-guide"></div>
+  </aside>
+</main>
+</div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<input type="file" id="jFile" accept=".json,application/json" hidden>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const $=s=>document.querySelector(s);
+const W=1300,H=1395,P=13,BX=262,COLS=60,ROWS='abcdefghij';
+const WT=1875,SCX=1335;
+const RAILS=[['T+',735],['T-',748],['M+',932],['M-',945],['B+',1129],['B-',1142]];
+const BLK={1:775,2:972};
+const RY=i=>465+i*56;
+const colX=c=>BX+c*P;
+const rowY=(b,r)=>{const i=ROWS.indexOf(r);return BLK[b]+(i<5?i:i+1)*P};
+const FREQS=[1,10,100,1e3,1e4,1e5,1e6],FLAB=['1','10','100','1K','10K','100K','1M'],FANG=[-110,-75,-38,0,38,75,110];
+const COLORS=['#d81f26','#1b1b1b','#f2c500','#1f9e3a','#1f5fd8','#ef7b10','#f4f4f4','#8a3cc9'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= IC LIBRARY ================= */
+const DEFS={};const LS=t=>'74LS'+String(t).slice(2);
+const D=o=>{o.outs=o.outs||[];o.nc=o.nc||[];if(typeof o.names==='string')o.names=o.names.split(' ');DEFS[o.name]=o};
+const num=(c,ps)=>ps.reduce((a,p,i)=>a|(c.r(p)<<i),0);
+const setN=(c,ps,v)=>ps.forEach((p,i)=>c.set(p,(v>>i)&1));
+const G4=[[1,2,3],[4,5,6],[9,10,8],[12,13,11]],NOR4=[[2,3,1],[5,6,4],[8,9,10],[11,12,13]],XN4=[[1,2,3],[5,6,4],[8,9,10],[12,13,11]];
+const T3=[[1,2,13,12],[3,4,5,6],[9,10,11,8]],F2=[[1,2,4,5,6],[9,10,12,13,8]],INV=[[1,2],[3,4],[5,6],[9,8],[11,10],[13,12]];
+function gates(name,title,fn,list,desc){
+  const g=list.map(a=>({i:a.slice(0,-1),o:a[a.length-1]}));
+  const names=Array(14).fill('NC');
+  g.forEach((x,k)=>{x.i.forEach((p,j)=>names[p-1]=(k+1)+'ABCD'[j]);names[x.o-1]=(k+1)+'Y'});
+  names[6]='GND';names[13]='VCC';
+  D({name,title,pins:14,vcc:14,gnd:7,names,outs:g.map(x=>x.o),nc:names.map((n,i)=>n==='NC'?i+1:0).filter(Boolean),gates:g,cat:'Logic gates',desc,
+    ev:c=>g.forEach(x=>c.set(x.o,fn(x.i.map(c.r))))});
+}
+const all=a=>a.every(v=>v),any=a=>a.some(v=>v);
+gates('7400','Quad 2-input NAND',a=>+!all(a),G4,'Y = (AB)\'. Universal gate.');
+gates('7402','Quad 2-input NOR',a=>+!any(a),NOR4,'Y = (A+B)\'. Note: outputs are on pins 1, 4, 10, 13 — different from 7400!');
+gates('7404','Hex inverter (NOT)',a=>+!a[0],INV,'Y = A\'. Six NOT gates.');
+gates('7408','Quad 2-input AND',a=>+all(a),G4,'Y = AB.');
+gates('7432','Quad 2-input OR',a=>+any(a),G4,'Y = A+B.');
+gates('7486','Quad 2-input XOR',a=>a[0]^a[1],G4,'Y = A⊕B.');
+gates('74266','Quad 2-input XNOR',a=>+!(a[0]^a[1]),XN4,'Y = (A⊕B)\'. Real 74266 has open-collector outputs: in the lab add a 1 kΩ pull-up from each output to +5 V. (Simulated as a normal output.)');
+gates('7410','Triple 3-input NAND',a=>+!all(a),T3,'Y = (ABC)\'.');
+gates('7411','Triple 3-input AND',a=>+all(a),T3,'Y = ABC.');
+gates('7427','Triple 3-input NOR',a=>+!any(a),T3,'Y = (A+B+C)\'.');
+gates('7420','Dual 4-input NAND',a=>+!all(a),F2,'Y = (ABCD)\'. Pins 3 and 11 are not connected.');
+
+D({name:'7483',title:'4-bit binary full adder',pins:16,vcc:5,gnd:12,cat:'Arithmetic',names:'A4 Σ3 A3 B3 VCC Σ2 B2 A2 Σ1 A1 B1 GND C0 C4 Σ4 B4',outs:[9,6,2,15,14],
+  desc:'Σ = A + B + C0, carry out on C4. Careful: VCC is pin 5 and GND is pin 12!',
+  ev:c=>{const s=num(c,[10,8,3,1])+num(c,[11,7,4,16])+c.r(13);setN(c,[9,6,2,15],s&15);c.set(14,(s>>4)&1)}});
+D({name:'74283',title:'4-bit full adder (fast carry)',pins:16,vcc:16,gnd:8,cat:'Arithmetic',names:'Σ2 B2 A2 Σ1 A1 B1 C0 GND C4 Σ4 B4 A4 Σ3 A3 B3 VCC',outs:[4,1,13,10,9],
+  desc:'Same function as 7483 with normal corner power pins (16 = VCC, 8 = GND).',
+  ev:c=>{const s=num(c,[5,3,14,12])+num(c,[6,2,15,11])+c.r(7);setN(c,[4,1,13,10],s&15);c.set(9,(s>>4)&1)}});
+D({name:'7485',title:'4-bit magnitude comparator',pins:16,vcc:16,gnd:8,cat:'Arithmetic',names:'B3 A<Bi A=Bi A>Bi A>Bo A=Bo A<Bo GND B0 A0 B1 A1 A2 B2 A3 VCC',outs:[5,6,7],
+  desc:'Compares A and B. For a single chip tie A=B in (pin 3) HIGH and pins 2, 4 LOW.',
+  ev:c=>{const A=num(c,[10,12,13,15]),B=num(c,[9,11,14,1]);
+    if(A>B){c.set(5,1);c.set(6,0);c.set(7,0)}else if(A<B){c.set(5,0);c.set(6,0);c.set(7,1)}
+    else if(c.r(3)){c.set(5,0);c.set(6,1);c.set(7,0)}else{c.set(5,+!c.r(2));c.set(6,0);c.set(7,+!c.r(4))}}});
+
+D({name:'74151',title:'8-to-1 multiplexer',pins:16,vcc:16,gnd:8,cat:'Mux / Demux',names:"D3 D2 D1 D0 Y W G' GND C B A D7 D6 D5 D4 VCC",outs:[5,6],
+  desc:"Select lines C B A (A = LSB). Strobe G' (pin 7) must be LOW to enable. Y = selected input, W = Y'.",
+  ev:c=>{if(c.r(7)){c.set(5,0);c.set(6,1);return}const D=[4,3,2,1,15,14,13,12];const y=c.r(D[c.r(11)|c.r(10)<<1|c.r(9)<<2]);c.set(5,y);c.set(6,1-y)}});
+D({name:'74153',title:'Dual 4-to-1 multiplexer',pins:16,vcc:16,gnd:8,cat:'Mux / Demux',names:"1G' B 1C3 1C2 1C1 1C0 1Y GND 2Y 2C0 2C1 2C2 2C3 A 2G' VCC",outs:[7,9],
+  desc:"Common selects B A (A = LSB, pin 14). Each half enabled when its G' is LOW.",
+  ev:c=>{const s=c.r(14)|c.r(2)<<1;c.set(7,c.r(1)?0:c.r([6,5,4,3][s]));c.set(9,c.r(15)?0:c.r([10,11,12,13][s]))}});
+D({name:'74157',title:'Quad 2-to-1 multiplexer',pins:16,vcc:16,gnd:8,cat:'Mux / Demux',names:"S 1A 1B 1Y 2A 2B 2Y GND 3Y 3B 3A 4Y 4B 4A G' VCC",outs:[4,7,9,12],
+  desc:"S = 0 selects the A inputs, S = 1 the B inputs. G' (pin 15) LOW to enable.",
+  ev:c=>{const g=c.r(15),s=c.r(1);[[2,3,4],[5,6,7],[11,10,9],[14,13,12]].forEach(([a,b,y])=>c.set(y,g?0:c.r(s?b:a)))}});
+D({name:'74155',title:'Dual 2-to-4 decoder / 1-to-4 demux',pins:16,vcc:16,gnd:8,cat:'Mux / Demux',names:"1C 1G' B 1Y3' 1Y2' 1Y1' 1Y0' GND 2Y0' 2Y1' 2Y2' 2Y3' A 2G' 2C' VCC",outs:[7,6,5,4,9,10,11,12],
+  desc:"Outputs are active-LOW. Demux: data into 1C (pin 1), 1G' LOW, select with B A; the chosen 1Y output = data' (it goes LOW when data is 1).",
+  ev:c=>{const s=c.r(13)|c.r(3)<<1;const e1=!c.r(2)&&c.r(1),e2=!c.r(14)&&!c.r(15);
+    [7,6,5,4].forEach((p,i)=>c.set(p,+!(e1&&s===i)));[9,10,11,12].forEach((p,i)=>c.set(p,+!(e2&&s===i)))}});
+D({name:'74138',title:'3-to-8 line decoder',pins:16,vcc:16,gnd:8,cat:'Encoder / Decoder',names:"A B C G2A' G2B' G1 Y7' GND Y6' Y5' Y4' Y3' Y2' Y1' Y0' VCC",outs:[15,14,13,12,11,10,9,7],
+  desc:"Enable: G1 (pin 6) HIGH, G2A' and G2B' (pins 4, 5) LOW. Selected output goes LOW (active-low).",
+  ev:c=>{const e=c.r(6)&&!c.r(4)&&!c.r(5),s=c.r(1)|c.r(2)<<1|c.r(3)<<2;[15,14,13,12,11,10,9,7].forEach((p,i)=>c.set(p,+!(e&&s===i)))}});
+D({name:'74139',title:'Dual 2-to-4 decoder',pins:16,vcc:16,gnd:8,cat:'Encoder / Decoder',names:"1G' 1A 1B 1Y0' 1Y1' 1Y2' 1Y3' GND 2Y3' 2Y2' 2Y1' 2Y0' 2B 2A 2G' VCC",outs:[4,5,6,7,12,11,10,9],
+  desc:"Each half: enable G' LOW, selected output goes LOW.",
+  ev:c=>{const s1=c.r(2)|c.r(3)<<1,s2=c.r(14)|c.r(13)<<1;[4,5,6,7].forEach((p,i)=>c.set(p,+!(!c.r(1)&&s1===i)));[12,11,10,9].forEach((p,i)=>c.set(p,+!(!c.r(15)&&s2===i)))}});
+D({name:'74148',title:'8-to-3 priority encoder',pins:16,vcc:16,gnd:8,cat:'Encoder / Decoder',names:"I4' I5' I6' I7' EI' A2' A1' GND A0' I0' I1' I2' I3' GS' EO' VCC",outs:[9,7,6,14,15],
+  desc:"All active-LOW. EI' (pin 5) LOW to enable. Output A2' A1' A0' is the inverted code of the highest LOW input. GS' LOW when any input is active.",
+  ev:c=>{if(c.r(5)){[9,7,6,14,15].forEach(p=>c.set(p,1));return}const I=[10,11,12,13,1,2,3,4];let n=-1;for(let i=7;i>=0;i--)if(!c.r(I[i])){n=i;break}
+    if(n<0){c.set(9,1);c.set(7,1);c.set(6,1);c.set(14,1);c.set(15,0)}else{const v=7-n;c.set(9,v&1);c.set(7,(v>>1)&1);c.set(6,(v>>2)&1);c.set(14,0);c.set(15,1)}}});
+D({name:'74147',title:'10-to-4 priority encoder (decimal→BCD)',pins:16,vcc:16,gnd:8,cat:'Encoder / Decoder',names:"I4' I5' I6' I7' I8' C' B' GND A' I9' I1' I2' I3' D' NC VCC",nc:[15],outs:[9,7,6,14],
+  desc:"Inputs and outputs active-LOW. Output D' C' B' A' is the inverted BCD of the highest LOW input (1–9). All inputs HIGH → 1111 (= 0).",
+  ev:c=>{const I=[11,12,13,1,2,3,4,5,10];let n=0;for(let i=8;i>=0;i--)if(!c.r(I[i])){n=i+1;break}const v=15-n;c.set(9,v&1);c.set(7,(v>>1)&1);c.set(6,(v>>2)&1);c.set(14,(v>>3)&1)}});
+
+function dff(c,k,p){const st=c.st;let q=st['q'+k]||0;const pre=c.r(p.pre),clr=c.r(p.clr);
+  if(!pre&&!clr){c.set(p.q,1);c.set(p.qn,1);return}
+  if(!pre)q=1;else if(!clr)q=0;else if(c.rise(p.clk))q=c.r(p.d);
+  st['q'+k]=q;c.set(p.q,q);c.set(p.qn,1-q)}
+function jkff(c,k,p,neg){const st=c.st;let q=st['q'+k]||0;const pre=p.pre?c.r(p.pre):1,clr=p.clr?c.r(p.clr):1;
+  if(!pre&&!clr){c.set(p.q,1);c.set(p.qn,1);return}
+  if(!pre)q=1;else if(!clr)q=0;else if(neg?c.fall(p.clk):c.rise(p.clk)){const j=c.r(p.j),kk=c.r(p.k);q=j&&kk?1-q:j?1:kk?0:q}
+  st['q'+k]=q;c.set(p.q,q);c.set(p.qn,1-q)}
+D({name:'7474',title:'Dual D flip-flop (+ve edge)',pins:14,vcc:14,gnd:7,cat:'Flip-flops',names:"1CLR' 1D 1CLK 1PRE' 1Q 1Q' GND 2Q' 2Q 2PRE' 2CLK 2D 2CLR' VCC",outs:[5,6,9,8],
+  desc:"Q takes D on the rising edge of CLK. PRE' and CLR' are asynchronous, active-LOW — keep them HIGH for normal operation.",
+  ev:c=>{dff(c,1,{clr:1,d:2,clk:3,pre:4,q:5,qn:6});dff(c,2,{clr:13,d:12,clk:11,pre:10,q:9,qn:8})}});
+D({name:'7476',title:'Dual JK flip-flop with preset & clear',pins:16,vcc:5,gnd:13,cat:'Flip-flops',names:"1CLK 1PRE' 1CLR' 1J VCC 2CLK 2PRE' 2CLR' 2J 2Q' 2Q 2K GND 1Q' 1Q 1K",outs:[15,14,11,10],
+  desc:"Triggers on the falling (negative) edge of CLK. VCC is pin 5, GND is pin 13! J=K=1 toggles.",
+  ev:c=>{jkff(c,1,{clk:1,pre:2,clr:3,j:4,k:16,q:15,qn:14},1);jkff(c,2,{clk:6,pre:7,clr:8,j:9,k:12,q:11,qn:10},1)}});
+D({name:'7473',title:'Dual JK flip-flop with clear',pins:14,vcc:4,gnd:11,cat:'Flip-flops',names:"1CLK 1CLR' 1K VCC 2CLK 2CLR' 2J 2Q' 2Q 2K GND 1Q 1Q' 1J",outs:[12,13,9,8],
+  desc:"Falling-edge JK. VCC is pin 4, GND is pin 11!",
+  ev:c=>{jkff(c,1,{clk:1,clr:2,k:3,j:14,q:12,qn:13},1);jkff(c,2,{clk:5,clr:6,j:7,k:10,q:9,qn:8},1)}});
+D({name:'74112',title:'Dual JK flip-flop (−ve edge)',pins:16,vcc:16,gnd:8,cat:'Flip-flops',names:"1CLK 1K 1J 1PRE' 1Q 1Q' 2Q' GND 2Q 2PRE' 2J 2K 2CLK 2CLR' 1CLR' VCC",outs:[5,6,9,7],
+  desc:'Falling-edge JK with active-LOW preset and clear. Normal corner power pins.',
+  ev:c=>{jkff(c,1,{clk:1,k:2,j:3,pre:4,q:5,qn:6,clr:15},1);jkff(c,2,{clk:13,k:12,j:11,pre:10,q:9,qn:7,clr:14},1)}});
+D({name:'74175',title:'Quad D flip-flop with clear',pins:16,vcc:16,gnd:8,cat:'Flip-flops',names:"CLR' 1Q 1Q' 1D 2D 2Q' 2Q GND CLK 3Q 3Q' 3D 4D 4Q' 4Q VCC",outs:[2,3,7,6,10,11,15,14],
+  desc:"Four D flip-flops on one rising-edge CLK (pin 9) — a ready-made 4-bit register (used in accumulators). CLR' LOW clears all four.",
+  ev:c=>{const s=c.st;let q=s.q||[0,0,0,0];const D_=[4,5,12,13];if(!c.r(1))q=[0,0,0,0];else if(c.rise(9))q=D_.map(c.r);s.q=q;[[2,3],[7,6],[10,11],[15,14]].forEach(([a,b],i)=>{c.set(a,q[i]);c.set(b,1-q[i])})}});
+D({name:'74279',title:"Quad S'R' latch",pins:16,vcc:16,gnd:8,cat:'Flip-flops',names:"1R' 1S1' 1S2' 1Q 2R' 2S' 2Q GND 3Q 3R' 3S1' 3S2' 4Q 4R' 4S' VCC",outs:[4,7,9,13],
+  desc:"Active-LOW set/reset latches. S' LOW → Q = 1; R' LOW → Q = 0; both HIGH → hold.",
+  ev:c=>{[[1,[2,3],4],[5,[6],7],[10,[11,12],9],[14,[15],13]].forEach(([r,s,q],k)=>{const S_=s.some(p=>!c.r(p)),R_=!c.r(r);let v=c.st['q'+k]||0;if(S_)v=1;else if(R_)v=0;c.st['q'+k]=v;c.set(q,v)})}});
+
+D({name:'7490',title:'Decade (BCD) ripple counter',pins:14,vcc:5,gnd:10,cat:'Counters',names:'CKB R0(1) R0(2) NC VCC R9(1) R9(2) QC QB GND QD QA NC CKA',nc:[4,13],outs:[12,9,8,11],
+  desc:'Clock into CKA (pin 14) and link QA (pin 12) → CKB (pin 1) for 0–9. R0(1)&R0(2) HIGH resets to 0; R9 pins HIGH set 9 — ground them to count. VCC pin 5, GND pin 10!',
+  ev:c=>{const s=c.st;let a=s.a||0,f=s.f||0;
+    if(c.r(6)&&c.r(7)){a=1;f=4}else if(c.r(2)&&c.r(3)){a=0;f=0}else{if(c.fall(14))a^=1;if(c.fall(1))f=(f+1)%5}
+    s.a=a;s.f=f;c.set(12,a);c.set(9,f&1);c.set(8,(f>>1)&1);c.set(11,f>>2)}});
+D({name:'7493',title:'4-bit binary ripple counter',pins:14,vcc:5,gnd:10,cat:'Counters',names:'CKB R0(1) R0(2) NC VCC NC NC QC QB GND QD QA NC CKA',nc:[4,6,7,13],outs:[12,9,8,11],
+  desc:'Clock into CKA (pin 14), link QA (pin 12) → CKB (pin 1) for 0–15. Both R0 pins HIGH reset. VCC pin 5, GND pin 10!',
+  ev:c=>{const s=c.st;let a=s.a||0,f=s.f||0;
+    if(c.r(2)&&c.r(3)){a=0;f=0}else{if(c.fall(14))a^=1;if(c.fall(1))f=(f+1)%8}
+    s.a=a;s.f=f;c.set(12,a);c.set(9,f&1);c.set(8,(f>>1)&1);c.set(11,f>>2)}});
+function cnt161(sync){return c=>{const s=c.st;let q=s.q||0;
+  if(!sync&&!c.r(1))q=0;else if(c.rise(2)){if(sync&&!c.r(1))q=0;else if(!c.r(9))q=num(c,[3,4,5,6]);else if(c.r(7)&&c.r(10))q=(q+1)&15}
+  s.q=q;setN(c,[14,13,12,11],q);c.set(15,+(c.r(10)&&q===15))}}
+D({name:'74161',title:'Sync 4-bit counter, parallel load',pins:16,vcc:16,gnd:8,cat:'Counters',names:"CLR' CLK A B C D ENP GND LOAD' ENT QD QC QB QA RCO VCC",outs:[14,13,12,11,15],
+  desc:"Rising-edge. CLR' LOW clears (asynchronous). LOAD' LOW loads A–D on the next clock. ENP and ENT HIGH to count.",ev:cnt161(0)});
+D({name:'74163',title:'Sync 4-bit counter, sync clear',pins:16,vcc:16,gnd:8,cat:'Counters',names:"CLR' CLK A B C D ENP GND LOAD' ENT QD QC QB QA RCO VCC",outs:[14,13,12,11,15],
+  desc:"Like 74161 but CLR' is synchronous (acts on the clock edge) — handy for mod-N counters.",ev:cnt161(1)});
+D({name:'74193',title:'Sync up/down binary counter',pins:16,vcc:16,gnd:8,cat:'Counters',names:"B QB QA DOWN UP QC QD GND D C LOAD' CO' BO' CLR A VCC",outs:[3,2,6,7,12,13],
+  desc:"Count up: clock UP (pin 5) with DOWN held HIGH. Count down: clock DOWN with UP HIGH. CLR (pin 14) HIGH clears; LOAD' LOW loads A–D. Keep CLR LOW and LOAD' HIGH to count.",
+  ev:c=>{const s=c.st;let q=s.q||0;
+    if(c.r(14))q=0;else if(!c.r(11))q=num(c,[15,1,10,9]);else{if(c.rise(5)&&c.r(4))q=(q+1)&15;if(c.rise(4)&&c.r(5))q=(q+15)&15}
+    s.q=q;setN(c,[3,2,6,7],q);c.set(12,+!(q===15&&!c.r(5)));c.set(13,+!(q===0&&!c.r(4)))}});
+
+D({name:'7495',title:'4-bit shift register (PIPO/SIPO)',pins:14,vcc:14,gnd:7,cat:'Shift registers',names:'SER A B C D MODE GND CLK2 CLK1 QD QC QB QA VCC',outs:[13,12,11,10],
+  desc:'MODE LOW: shift right (SER → QA → QB → QC → QD) on the falling edge of CLK1 (pin 9). MODE HIGH: parallel load A–D on the falling edge of CLK2 (pin 8). Shift-left: wire QD→C, QC→B, QB→A and use load mode.',
+  ev:c=>{const s=c.st;let q=s.q||[0,0,0,0];
+    if(!c.r(6)){if(c.fall(9))q=[c.r(1),q[0],q[1],q[2]]}else if(c.fall(8))q=[c.r(2),c.r(3),c.r(4),c.r(5)];
+    s.q=q;[13,12,11,10].forEach((p,i)=>c.set(p,q[i]))}});
+D({name:'74194',title:'4-bit universal shift register',pins:16,vcc:16,gnd:8,cat:'Shift registers',names:"CLR' SR A B C D SL GND S0 S1 CLK QD QC QB QA VCC",outs:[15,14,13,12],
+  desc:"Rising-edge. S1 S0: 00 hold, 01 shift right (SR → QA → … → QD), 10 shift left (SL → QD → … → QA), 11 parallel load. CLR' LOW clears.",
+  ev:c=>{const s=c.st;let q=s.q||[0,0,0,0];
+    if(!c.r(1))q=[0,0,0,0];else if(c.rise(11)){const m=c.r(9)|c.r(10)<<1;if(m===1)q=[c.r(2),q[0],q[1],q[2]];else if(m===2)q=[q[1],q[2],q[3],c.r(7)];else if(m===3)q=[c.r(3),c.r(4),c.r(5),c.r(6)]}
+    s.q=q;[15,14,13,12].forEach((p,i)=>c.set(p,q[i]))}});
+D({name:'74164',title:'8-bit serial-in parallel-out',pins:14,vcc:14,gnd:7,cat:'Shift registers',names:"A B QA QB QC QD GND CLK CLR' QE QF QG QH VCC",outs:[3,4,5,6,10,11,12,13],
+  desc:"Serial data = A AND B (tie one HIGH). Shifts on rising CLK. CLR' LOW clears.",
+  ev:c=>{const s=c.st;let q=s.q||[0,0,0,0,0,0,0,0];if(!c.r(9))q=[0,0,0,0,0,0,0,0];else if(c.rise(8))q=[c.r(1)&c.r(2)].concat(q.slice(0,7));
+    s.q=q;[3,4,5,6,10,11,12,13].forEach((p,i)=>c.set(p,q[i]))}});
+D({name:'74165',title:'8-bit parallel-in serial-out',pins:16,vcc:16,gnd:8,cat:'Shift registers',names:"SH/LD' CLK E F G H QH' GND QH SER A B C D INH VCC",outs:[9,7],
+  desc:"SH/LD' LOW loads A–H (asynchronously). With SH/LD' HIGH and INH LOW, each rising CLK shifts toward QH.",
+  ev:c=>{const s=c.st;let q=s.q||[0,0,0,0,0,0,0,0];if(!c.r(1))q=[11,12,13,14,3,4,5,6].map(c.r);else if(c.rise(2)&&!c.r(15))q=[c.r(10)].concat(q.slice(0,7));
+    s.q=q;c.set(9,q[7]);c.set(7,1-q[7])}});
+
+const CATS=['Logic gates','Arithmetic','Mux / Demux','Encoder / Decoder','Flip-flops','Counters','Shift registers'];
+
+/* ================= STATE ================= */
+let S={power:false,mode:'TTL',vvar:5,freqIdx:0,sw:Array(16).fill(0),ics:[],wires:[]};
+let uidN=1;const uid=()=>'x'+(uidN++);
+let tool='wire',autoC=true,wcolor=COLORS[4],levels=false,sel=null,place=null,wiring=null,drag=null,pan=null,hoverId=null;
+let clk=0,clkAcc=0,pul=[0,0],simT=0,noRec=false,exam=false,PR=null,probeMode=false,probeAt=null;
+const TDS=[1e-6,2e-6,5e-6,1e-5,2e-5,5e-5,1e-4,2e-4,5e-4,1e-3,2e-3,5e-3,.01,.02,.05,.1,.2,.5,1];const SC={td:17,run:true,trig:true,buf:[],lastKey:''};
+let undoS=[],redoS=[];
+const nodes={},BASEH={},SOCKS=[];
+let OCC={},UF,PN={},SN={},NV=new Map(),ICNET=new Set(),osc=false;
+const ZV={lvl:'Z',v:0};
+
+/* ================= SVG HELPERS ================= */
+const svg=$('#svg');
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function tx(x,y,s,sz,p,o={}){const e=el('text',Object.assign({x,y,'font-size':sz,'font-family':'Arial,Helvetica,sans-serif','font-weight':'700',fill:'#1a1a1a','text-anchor':'middle'},o),p);e.textContent=s;return e}
+const defs=el('defs',{},svg);
+defs.innerHTML=`<radialGradient id="metal" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".6" stop-color="#a9a9a9"/><stop offset="1" stop-color="#6b6b6b"/></radialGradient>
+<radialGradient id="knob" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#050505"/></radialGradient>
+<linearGradient id="frame" x1="0" x2="1"><stop offset="0" stop-color="#b9bcc0"/><stop offset=".5" stop-color="#e9eaec"/><stop offset="1" stop-color="#b4b7bb"/></linearGradient>
+<filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3"/></filter>
+<filter id="sh" x="-.2" y="-.2" width="1.5" height="1.5"><feDropShadow dx="1.5" dy="2" stdDeviation="1.5" flood-opacity=".45"/></filter>`;
+const gBoard=el('g',{},svg),gHoles=el('g',{},svg),gHL=el('g',{'pointer-events':'none'},svg),gIC=el('g',{},svg),gW=el('g',{},svg),gOv=el('g',{'pointer-events':'none'},svg),gGd=el('g',{'pointer-events':'none'},svg);let gT;
+
+function addNode(id,x,y,label,base){nodes[id]={id,x,y,label,base:base||id};(BASEH[base||id]=BASEH[base||id]||[]).push(id)}
+function sock(id,x,y,label){addNode(id,x,y,label);SOCKS.push(id);
+  el('circle',{cx:x,cy:y,r:11.5,fill:'url(#metal)',stroke:'#4d4d4d','stroke-width':1},gBoard);
+  el('circle',{cx:x,cy:y,r:7,fill:'#2a2a2a'},gBoard);el('circle',{cx:x,cy:y,r:4.2,fill:'#000'},gBoard);
+  el('path',{d:`M${x-6} ${y-3}a7 7 0 0 1 9-4`,stroke:'#888',fill:'none','stroke-width':1.2},gBoard)}
+function panel(x,y,w,h,p=gBoard){el('rect',{x,y,width:w,height:h,rx:4,fill:'none',stroke:'#1a1a1a','stroke-width':2.2},p)}
+function knob(cx,cy,r,id){const g=el('g',{},gBoard);el('circle',{cx,cy,r:r+5,fill:'#222'},g);
+  for(let i=0;i<24;i++){const a=i*15*Math.PI/180;el('line',{x1:cx+Math.sin(a)*(r+1),y1:cy-Math.cos(a)*(r+1),x2:cx+Math.sin(a)*(r+6),y2:cy-Math.cos(a)*(r+6),stroke:'#000','stroke-width':3},g)}
+  el('circle',{cx,cy,r,fill:'url(#knob)',stroke:'#000'},g);const ptr=el('g',{id},g);el('line',{x1:cx,y1:cy-r+4,x2:cx,y2:cy-r*.35,stroke:'#fff','stroke-width':3,'stroke-linecap':'round'},ptr);return ptr}
+function btn(x,y,s,ctl){const g=el('g',{'data-ctl':ctl,cursor:'pointer'},gBoard);el('circle',{cx:x,cy:y,r:11,fill:'#eee',stroke:'#333','stroke-width':1.5},g);tx(x,y+5,s,15,g);return g}
+function toggle(x,y,ctl,vertical){const g=el('g',{'data-ctl':ctl,cursor:'pointer'},gBoard);
+  el('rect',{x:x-30,y:y-26,width:60,height:52,fill:'transparent'},g);
+  el('circle',{cx:x,cy:y,r:11,fill:'url(#metal)',stroke:'#555'},g);
+  el('polygon',{points:[0,1,2,3,4,5].map(i=>{const a=i*60*Math.PI/180;return (x+Math.cos(a)*8)+','+(y+Math.sin(a)*8)}).join(' '),fill:'#cfcfcf',stroke:'#777'},g);
+  const lv=el('line',{x1:x,y1:y,x2:x,y2:y,stroke:'#d9d9d9','stroke-width':5,'stroke-linecap':'round'},g);
+  const cap=el('circle',{cx:x,cy:y,r:5.5,fill:'#e8e8e8',stroke:'#888'},g);
+  return {set(on,red){const dx=vertical?0:(on?22:-22),dy=vertical?(on?-22:22):-5;lv.setAttribute('x2',x+dx);lv.setAttribute('y2',y+dy);cap.setAttribute('cx',x+dx);cap.setAttribute('cy',y+dy);cap.setAttribute('fill',red?'#e8352b':'#e8e8e8')}}}
+function led(x,y,r=7){const o=el('circle',{cx:x,cy:y,r,fill:'#9a9a9a',stroke:'#555','stroke-width':1},gBoard);const gl=el('circle',{cx:x,cy:y,r:r+5,fill:'none',filter:'url(#glow)',opacity:0,'pointer-events':'none'},gBoard);
+  return (col,a=1)=>{if(!col||a<=0.02){o.setAttribute('fill','#8f9296');o.setAttribute('opacity',1);gl.setAttribute('opacity',0)}else{o.setAttribute('fill',col);o.setAttribute('opacity',.45+.55*a);gl.setAttribute('fill',col);gl.setAttribute('opacity',.85*a)}}}
+
+/* ================= DRAW THE TRAINER ================= */
+const UI={};
+function drawBoard(){
+  el('rect',{x:0,y:0,width:W,height:H,rx:14,fill:'url(#frame)',stroke:'#8d9095','stroke-width':2},gBoard);
+  el('rect',{x:16,y:16,width:W-32,height:H-32,rx:4,fill:'#fbfbfb',stroke:'#9a9a9a'},gBoard);
+  for(const [x,y] of [[30,30],[W-30,30],[30,H-30],[W-30,H-30],[W/2,H-30]]){el('circle',{cx:x,cy:y,r:7,fill:'url(#metal)',stroke:'#666'},gBoard);el('line',{x1:x-5,y1:y-2,x2:x+5,y2:y+2,stroke:'#555','stroke-width':1.5},gBoard)}
+  el('rect',{x:400,y:28,width:500,height:42,rx:3,fill:'#fff',stroke:'#1a1a1a','stroke-width':2.5},gBoard);
+  tx(650,59,'DIGITAL  BREAD - BOARD TRAINER',25,gBoard,{fill:'#c8102e','font-weight':'900'});
+  el('ellipse',{cx:650,cy:88,rx:34,ry:13,fill:'#fff',stroke:'#c8102e','stroke-width':2},gBoard);tx(650,93,'SIM',13,gBoard,{fill:'#c8102e'});
+  tx(1175,70,'DBT-16',15,gBoard);
+  // VAR DC
+  panel(40,105,290,290);tx(185,128,'VAR DC POWER SUPPLY',13,gBoard,{'font-weight':'400'});
+  UI.vk=knob(185,178,30,'vk');tx(130,212,'MIN',11,gBoard,{'font-weight':'400'});
+  btn(118,248,'−','vv:-1');btn(252,248,'+','vv:1');UI.vread=tx(185,254,'+5.0 V',16,gBoard,{fill:'#c8102e'});
+  tx(185,286,'±3 TO ±15V',13,gBoard,{'font-weight':'400'});
+  tx(100,318,'+VE',13,gBoard,{'font-weight':'400'});tx(185,318,'0',13,gBoard,{'font-weight':'400'});tx(270,318,'-VE',13,gBoard,{'font-weight':'400'});
+  sock('vp',100,345,'Variable +VE supply');sock('g0b',185,345,'0 V (ground) of variable supply');sock('vn',270,345,'Variable −VE supply');
+  tx(185,384,"'0' FLOATING",11,gBoard,{'font-weight':'400'});
+  // POWER
+  panel(350,105,250,140);tx(475,128,'POWER',14,gBoard);tx(400,190,'OFF',13,gBoard,{'font-weight':'400'});tx(530,190,'ON',13,gBoard,{'font-weight':'400'});
+  UI.pw=toggle(465,180,'power');UI.pled=led(568,180,6);
+  // FIXED DC
+  panel(350,258,250,137);tx(475,282,'FIXED DC POWER SUPPLY',12,gBoard,{'font-weight':'400'});
+  tx(400,318,'+5',13,gBoard,{'font-weight':'400'});tx(475,318,'0',13,gBoard,{'font-weight':'400'});tx(550,318,'-5',13,gBoard,{'font-weight':'400'});
+  sock('p5',400,345,'+5 V fixed supply');sock('g0a',475,345,'0 V (ground)');sock('m5',550,345,'−5 V fixed supply');
+  tx(475,384,"'0' FLOATING",11,gBoard,{'font-weight':'400'});
+  // CLOCK
+  panel(620,105,240,290);UI.ck=knob(740,178,28,'ck');
+  FLAB.forEach((l,i)=>{const a=FANG[i]*Math.PI/180;tx(740+Math.sin(a)*56,178-Math.cos(a)*56+5,l,12,gBoard,{'font-weight':'400'})});
+  btn(672,250,'−','fq:-1');btn(808,250,'+','fq:1');UI.fread=tx(740,256,'1 Hz',15,gBoard,{fill:'#c8102e'});
+  tx(700,300,'FREQUENCY',12,gBoard,{'font-weight':'400'});tx(700,316,'Hz',12,gBoard,{'font-weight':'400'});
+  el('path',{d:'M740 208 V340 H778',fill:'none',stroke:'#1a1a1a','stroke-width':1.5},gBoard);
+  sock('clk',790,340,'Clock generator output (square wave)');
+  el('path',{d:'M808 348 h5 v-14 h8 v14 h8 v-14',fill:'none',stroke:'#1a1a1a','stroke-width':1.5},gBoard);
+  UI.cled=led(838,318,4);
+  tx(740,382,'CLOCK GEN',14,gBoard);
+  // SEVEN SEG
+  panel(880,105,370,290);tx(1065,128,'SEVEN SEGMENT DISPLAY',12,gBoard,{'font-weight':'400'});
+  el('rect',{x:998,y:140,width:134,height:106,rx:3,fill:'#c8141c'},gBoard);el('rect',{x:1006,y:148,width:118,height:90,fill:'#3a0406'},gBoard);
+  UI.seg=[digit(1020,156),digit(1072,156)];
+  ['D','C','B','A'].forEach((l,i)=>{const x=940+i*70;tx(x,320,l,14,gBoard,{'font-weight':'400'});sock('bU_'+l,x,290,'BCD input '+l+' of the USD (upper / tens) digit');sock('bL_'+l,x,350,'BCD input '+l+' of the LSD (lower / units) digit')});
+  tx(1212,295,'USD',13,gBoard,{'font-weight':'400'});tx(1212,355,'LSD',13,gBoard,{'font-weight':'400'});
+  tx(1065,385,'BCD  DECODER  INPUTS',12,gBoard,{'font-weight':'400'});
+  // DATA SWITCHES
+  tx(110,425,'0 ⟷ 1   DATA SW',13,gBoard,{'font-weight':'400'});
+  UI.sw=[];for(let i=0;i<16;i++){const y=RY(i);UI.sw.push(toggle(85,y,'sw:'+i));tx(140,y+5,String(i+1),14,gBoard,{'font-weight':'400'});sock('sw'+(i+1),188,y,'Data switch '+(i+1)+' output (logic 0 / 1)')}
+  tx(110,1345,'0 ⟷ 1',13,gBoard,{'font-weight':'400'});
+  // MODE
+  panel(240,435,180,170);tx(330,462,'TTL (5V)',13,gBoard,{'font-weight':'400'});tx(268,522,'MODE*',12,gBoard,{'font-weight':'400'});UI.md=toggle(338,518,'mode',true);tx(330,590,'CMOS (15V)',13,gBoard,{'font-weight':'400'});
+  // PULSERS
+  UI.pl=[];[[438,1],[652,2]].forEach(([x,n])=>{panel(x,435,200,170);tx(x+45,460,'PULSER - '+n,13,gBoard,{'font-weight':'400'});
+    const g=el('g',{'data-ctl':'pul:'+(n-1),cursor:'pointer'},gBoard);el('circle',{cx:x+50,cy:505,r:15,fill:'url(#metal)',stroke:'#555'},g);UI['pb'+n]=el('circle',{cx:x+50,cy:505,r:10,fill:'#f05a2b',stroke:'#a33'},g);
+    el('path',{d:`M${x+65} 505 H${x+150} M${x+150} 512 V548`,stroke:'#1a1a1a','stroke-width':1.5,fill:'none'},gBoard);
+    UI.pl.push(led(x+150,505,6));sock('pul'+n,x+150,562,'Pulser '+n+' output (1 while pressed)');
+    el('path',{d:`M${x+168} 570 h6 v-14 h8 v14 h6`,fill:'none',stroke:'#1a1a1a','stroke-width':1.5},gBoard);
+    tx(x+100,596,'MONOPULSE GEN',12,gBoard)});
+  tx(620,626,'*SELECTING MODE TO CMOS, PULSER, CLOCK, DATA SW LED DECODER SWITCH TO 15V',10,gBoard,{'font-weight':'400'});
+  // PROBE
+  panel(380,640,500,56);tx(430,664,'LOGIC',13,gBoard);tx(430,682,'PROBE',13,gBoard);tx(510,673,'DATA',12,gBoard,{'font-weight':'400'});
+  sock('probe',555,668,'Logic probe DATA tip');tx(650,652,"'0'",11,gBoard,{'font-weight':'400'});tx(720,652,"'1'",11,gBoard,{'font-weight':'400'});
+  UI.p0=led(650,670,6);UI.p1=led(720,670,6);sock('com',800,668,'Logic probe COM — connect to ground (0)');tx(840,664,'COM',11,gBoard,{'font-weight':'400'});
+  el('path',{d:'M812 676 h14 v6 m-8 0 h16 m-12 3 h8',stroke:'#1a1a1a',fill:'none'},gBoard);
+  // LED INDICATORS
+  UI.led=[];for(let i=0;i<16;i++){const y=RY(i);sock('ledg'+(i+1),1128,y,'LED '+(i+1)+' GREEN input');UI.led.push(led(1180,y,7));sock('ledr'+(i+1),1232,y,'LED '+(i+1)+' RED input');tx(1268,y+5,String(i+1),14,gBoard,{'font-weight':'400'})}
+  tx(1128,1345,'GRN',13,gBoard,{'font-weight':'400'});tx(1232,1345,'RED',13,gBoard,{'font-weight':'400'});
+  // BREADBOARD
+  el('rect',{x:228,y:712,width:838,height:462,rx:3,fill:'none',stroke:'#1a1a1a','stroke-width':2},gBoard);
+  el('rect',{x:236,y:718,width:16,height:450,fill:'#1d1d1d'},gBoard);el('rect',{x:1042,y:718,width:16,height:450,fill:'#1d1d1d'},gBoard);
+  const strip=(y,h)=>el('rect',{x:252,y,width:790,height:h,rx:3,fill:'#f1f0ea',stroke:'#cfcdc4'},gBoard);
+  [[724,36],[921,36],[1118,36]].forEach(([y,h])=>strip(y,h));
+  [1,2].forEach(b=>{strip(BLK[b]-11,5*P+9);strip(rowY(b,'f')-11,5*P+9);
+    el('rect',{x:252,y:rowY(b,'e')+8,width:790,height:10,fill:'#dedcd3'},gBoard);
+    ROWS.split('').forEach(r=>tx(258,rowY(b,r)+3,r,8,gBoard,{fill:'#9a978c','font-weight':'400'}));
+    for(let c=4;c<COLS;c+=5){tx(colX(c),rowY(b,'e')+16,String(c+1),7,gBoard,{fill:'#a29f94','font-weight':'400'})}});
+  RAILS.forEach(([n,y])=>{const red=n[1]==='+';el('line',{x1:262,x2:1030,y1:y+(red?-7:7),y2:y+(red?-7:7),stroke:red?'#d33':'#36c','stroke-width':1.5},gBoard);
+    tx(1036,y+3,n[1]==='+'?'+':'−',10,gBoard,{fill:red?'#d33':'#36c'});
+    for(let c=0;c<COLS;c++)if(c%6!==5){const id='r'+n+c;addNode(id,colX(c),y,'Power rail '+n[0]+n[1]+' (whole row connected)','r'+n);hole(colX(c),y)}});
+  [1,2].forEach(b=>{for(let c=0;c<COLS;c++)for(const r of ROWS){const half=ROWS.indexOf(r)<5?'t':'b';const id='h'+b+r+c;addNode(id,colX(c),rowY(b,r),'',`s${b}${half}${c}`);hole(colX(c),rowY(b,r))}});
+}
+function hole(x,y){el('rect',{x:x-2.6,y:y-2.6,width:5.2,height:5.2,fill:'#3c3b37',rx:.8},gHoles)}
+function digit(x,y){const S=[[5,0,28,5],[33,5,5,30],[33,40,5,30],[5,70,28,5],[0,40,5,30],[0,5,5,30],[5,35,28,5]];
+  const segs=S.map(([a,b,w,h])=>el('rect',{x:x+a,y:y+b,width:w,height:h,rx:2,fill:'#4a0b0b'},gBoard));
+  const dp=el('circle',{cx:x+42,cy:y+73,r:2.5,fill:'#4a0b0b'},gBoard);return segs}
+const SEG7=[0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7c,0x07,0x7f,0x67,0x58,0x4c,0x62,0x69,0x78,0x00];
+
+/* ================= NETS & SIMULATION ================= */
+function find(k){let r=k;while(UF[r]!==undefined)r=UF[r];while(k!==r){const n=UF[k];UF[k]=r;k=n}return r}
+function uni(a,b){a=find(a);b=find(b);if(a!==b)UF[a]=b}
+const half=ic=>DEFS[ic.type].pins/2;
+function pinHole(ic,p,c=ic.c,b=ic.b){const h=half(ic);return p<=h?'h'+b+'f'+(c+p-1):'h'+b+'e'+(c+2*h-p)}
+function refreshOcc(){OCC={};for(const ic of S.ics){for(let p=1;p<=DEFS[ic.type].pins;p++)OCC[pinHole(ic,p)]={ic:ic.id,p}}
+  for(const w of S.wires){for(const e of [w.a,w.b])if(e[0]==='h'||e[0]==='r')OCC[e]={w:w.id}}}
+function buildNets(){UF=Object.create(null);
+  for(const w of S.wires)uni(nodes[w.a].base,nodes[w.b].base);
+  PN={};ICNET=new Set();
+  for(const ic of S.ics){const m={};for(let p=1;p<=DEFS[ic.type].pins;p++){m[p]=find(nodes[pinHole(ic,p)].base);ICNET.add(m[p])}PN[ic.id]=m}
+  SN={};for(const id of SOCKS)SN[id]=find(id);refreshOcc()}
+function srcDrivers(){if(!S.power)return[];const hi=S.mode==='CMOS'?15:5,d=[];
+  const add=(id,lvl,v)=>d.push({n:SN[id],lvl,v,src:id});
+  add('p5','H',5);add('g0a','L',0);add('m5','N',-5);if(SN.g0b===SN.g0a){add('vp','H',S.vvar);add('vn','N',-S.vvar)}
+  for(let i=0;i<16;i++)add('sw'+(i+1),S.sw[i]?'H':'L',S.sw[i]?hi:0);
+  add('clk',clk?'H':'L',clk?hi:0);add('pul1',pul[0]?'H':'L',pul[0]?hi:0);add('pul2',pul[1]?'H':'L',pul[1]?hi:0);return d}
+function resolve(drv){const m=new Map();for(const d of drv){const e=m.get(d.n);if(!e)m.set(d.n,{lvl:d.lvl,v:d.v,src:[d.src]});else{e.src.push(d.src);if(e.lvl!==d.lvl&&e.lvl!=='X'){e.lvl='X'}else if(e.lvl===d.lvl)e.v=Math.max(e.v,d.v)}}return m}
+function icDrivers(){const d=[];for(const ic of S.ics)for(const p in ic.out){const v=ic.out[p];d.push({n:PN[ic.id][p],lvl:v?'H':'L',v:v?5:0,src:ic.id+':'+p})}return d}
+const lvAt=n=>NV.get(n)||ZV;
+const bit=l=>l.lvl==='H'||l.lvl==='Z'?1:0;
+function stepIC(ic){const d=DEFS[ic.type],pn=PN[ic.id],vcc=lvAt(pn[d.vcc]),gnd=lvAt(pn[d.gnd]);
+  if(!ic.burnt&&S.power){
+    if(vcc.lvl==='H'&&vcc.v>7)burn(ic,`VCC got ${vcc.v} V (TTL max is 5.5 V)`);
+    else if(vcc.lvl==='N')burn(ic,'negative voltage on VCC');
+    else if(vcc.lvl==='L'&&gnd.lvl==='H')burn(ic,'power connected in reverse (VCC on 0 V, GND on +5 V)');
+    else if(vcc.lvl==='H'&&vcc.v>=4.5)for(let p=1;p<=d.pins;p++){if(p===d.vcc||p===d.gnd||d.outs.includes(p))continue;const l=lvAt(pn[p]);if(l.lvl==='H'&&l.v>7){burn(ic,`input pin ${p} got ${l.v} V (CMOS mode / high supply)`);break}}
+  }
+  const powered=!ic.burnt&&vcc.lvl==='H'&&vcc.v>=4.5&&vcc.v<=5.5&&gnd.lvl==='L';
+  const out={};
+  if(powered){const r=p=>bit(lvAt(pn[p]));const c={r,set:(p,v)=>{out[p]=v?1:0},st:ic.st,rise:p=>ic.last[p]===0&&r(p)===1,fall:p=>ic.last[p]===1&&r(p)===0};
+    d.ev(c);for(let p=1;p<=d.pins;p++)if(!d.outs.includes(p))ic.last[p]=r(p)}
+  else{ic.st={};ic.last={}}
+  let ch=false;for(const p of d.outs)if(out[p]!==ic.out[p])ch=true;ic.out=out;ic.powered=powered;return ch}
+function burn(ic,why){ic.burnt=why;toast(`${LS(ic.type)} (${icLabel(ic)}) burnt out: ${why}. In a real lab this IC would be damaged.`,5000);needIC=true}
+let needIC=false;
+function simulate(view=true){const base=srcDrivers();let it=0,ch=true;
+  while(ch&&it<100){ch=false;it++;NV=resolve(base.concat(icDrivers()));for(const ic of S.ics)if(stepIC(ic))ch=true}
+  NV=resolve(base.concat(icDrivers()));osc=it>=100;scopeRec();
+  if(needIC){needIC=false;renderICs()}
+  if(view)updateView()}
+
+/* ================= VIEW UPDATE ================= */
+const LV_COL={H:'#22c55e',L:'#ef4444',Z:'#9ca3af',X:'#f59e0b',N:'#8b5cf6'};
+function ledColor(i){if(!S.power)return null;const g=lvAt(SN['ledg'+(i+1)]).lvl==='H',r=lvAt(SN['ledr'+(i+1)]).lvl==='H';return g&&r?'#ffb21e':g?'#2bff6a':r?'#ff2b2b':null}
+let accL=null,accN=0,lastChk=0;
+function updateView(){
+  UI.pw.set(S.power,1);UI.pled(S.power?'#ff2020':null);UI.md.set(S.mode==='TTL',0);$('#modeL').textContent=S.mode==='TTL'?'TTL (5V)':'CMOS (15V)';$('#modeL').style.color=S.mode==='TTL'?'':'#fca5a5';
+  S.sw.forEach((v,i)=>UI.sw[i].set(v,v));
+  for(let i=0;i<16;i++){if(accL&&accN>1){const t=accL[i];UI.led[i](t.c,t.n/accN)}else UI.led[i](ledColor(i))}
+  for(const [k,d] of [['bU_',0],['bL_',1]]){let v=0;['A','B','C','D'].forEach((l,j)=>{v|=bit(lvAt(SN[k+l]))<<j});const m=S.power?SEG7[v]:0;UI.seg[d].forEach((s,j)=>s.setAttribute('fill',(m>>j)&1?'#ff2a1a':'#4a0b0b'))}
+  const com=lvAt(SN.com).lvl==='L',pd=lvAt(probeAt?find(nodes[probeAt].base):SN.probe).lvl;if(probeAt)$('#prb').innerHTML=!S.power?'Probe: power OFF':!com?'Probe: <b>connect COM to 0</b>':'Probe: '+({H:'<b style="color:var(--ok)">1 (HIGH)</b>',L:'<b style="color:var(--acc)">0 (LOW)</b>',Z:'no LED — floating',X:'both LEDs — conflict',N:'0 (negative)'}[pd]);UI.p0(S.power&&com&&(pd==='L'||pd==='X')?'#ff2020':null);UI.p1(S.power&&com&&(pd==='H'||pd==='X')?'#22ff55':null);
+  UI.pl[0](S.power&&pul[0]?'#2bff6a':null);UI.pl[1](S.power&&pul[1]?'#2bff6a':null);
+  UI.pb1.setAttribute('r',pul[0]?8:10);UI.pb2.setAttribute('r',pul[1]?8:10);
+  UI.cled(S.power&&clk?'#2bff6a':null);
+  UI.vk.setAttribute('transform',`rotate(${-135+(S.vvar-3)/12*270} 185 178)`);UI.vread.textContent='±'+S.vvar.toFixed(1)+' V';
+  UI.ck.setAttribute('transform',`rotate(${FANG[S.freqIdx]} 740 178)`);UI.fread.textContent=FLAB[S.freqIdx]+' Hz';
+  if(levels){for(const [id,ends] of WEL){const w=S.wires.find(x=>x.id===id);if(!w)continue;const l=lvAt(find(nodes[w.a].base)).lvl;ends.forEach(e=>e.setAttribute('fill',LV_COL[l]||'#999'))}
+    for(const ic of S.ics){const legs=LEGS[ic.id];if(!legs)continue;for(let p=1;p<legs.length;p++){legs[p].setAttribute('fill',LV_COL[lvAt(PN[ic.id][p]).lvl]||'#bbb')}}}
+  scopeUI();const now=performance.now();if(now-lastChk>300){lastChk=now;renderChecks();renderPractice()}
+  const f=FREQS[S.freqIdx];$('#clkinfo').innerHTML=S.power?(f>12000&&clockUsed()?`Clock ${FLAB[S.freqIdx]} Hz — <span style="color:var(--mut)">simulated slower than real (browser limit); LEDs show average brightness</span>`:`Clock ${FLAB[S.freqIdx]} Hz`):'<b>Power OFF</b>';
+}
+const clockUsed=()=>ICNET.has(SN.clk)||[1,2,3,4].some(k=>SN['ch'+k]===SN.clk);
+
+/* ================= RENDER ICs & WIRES ================= */
+const icLabel=ic=>'U'+(S.ics.indexOf(ic)+1);
+let LEGS={};
+function drawIC(type,b,c,g,ghost,ok){const d=DEFS[type],h=d.pins/2,x0=colX(c)-6,x1=colX(c+h-1)+6,yE=rowY(b,'e'),yF=rowY(b,'f');
+  const legs=[null];
+  for(let p=1;p<=d.pins;p++){const hid=pinHole({type,b,c},p,c,b),n=nodes[hid];legs.push(el('rect',{x:n.x-3,y:n.y-4,width:6,height:8,fill:'#c9ccd0',stroke:'#777','stroke-width':.6},g))}
+  el('rect',{x:x0,y:yE+2,width:x1-x0,height:yF-yE-4,rx:2.5,fill:ghost?(ok?'#1f7a3c':'#a3121e'):'#202124',stroke:ghost?'#fff':'#000',opacity:ghost?.7:1,filter:ghost?'':'url(#sh)'},g);
+  el('path',{d:`M${x0} ${(yE+yF)/2-4} a4 4 0 0 1 0 8`,fill:'#555',stroke:'#777'},g);
+  el('circle',{cx:x0+5,cy:yF-6,r:1.6,fill:'#888'},g);
+  tx((x0+x1)/2+3,(yE+yF)/2+3.5,LS(type),9,g,{fill:'#e8e8e8','font-family':'Consolas,monospace','font-weight':'400'});
+  return legs}
+function renderICs(){gIC.innerHTML='';LEGS={};for(const ic of S.ics){const g=el('g',{'data-ic':ic.id,cursor:'grab'},gIC);LEGS[ic.id]=drawIC(ic.type,ic.b,ic.c,g);
+    const d=DEFS[ic.type],h=d.pins/2;tx(colX(ic.c)+2,rowY(ic.b,'e')-6.5,icLabel(ic),7,g,{fill:'#555','text-anchor':'start','font-weight':'400'});
+    if(ic.burnt){tx(colX(ic.c+h-1)-4,rowY(ic.b,'e')-6,'BURNT',7,g,{fill:'#c8102e','text-anchor':'end'});el('rect',{x:colX(ic.c)-6,y:rowY(ic.b,'e')+2,width:(h-1)*P+12,height:22,fill:'#7a1d0d',opacity:.55,'pointer-events':'none'},g)}
+    if(sel&&sel.ic===ic.id)el('rect',{x:colX(ic.c)-9,y:rowY(ic.b,'e')-6,width:(h-1)*P+18,height:38,rx:4,fill:'none',stroke:'#ff8a00','stroke-width':2,'stroke-dasharray':'4 2'},g)}
+  renderSel()}
+let WEL=new Map();
+function wirePath(a,b){const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,k=Math.min(60,L*.18);let nx=-dy/L,ny=dx/L;if(ny>0){nx=-nx;ny=-ny}return `M${a.x} ${a.y}Q${(a.x+b.x)/2+nx*k} ${(a.y+b.y)/2+ny*k} ${b.x} ${b.y}`}
+function renderWires(){gW.innerHTML='';WEL=new Map();for(const w of S.wires){const a=nodes[w.a],b=nodes[w.b],g=el('g',{'data-wire':w.id,cursor:'pointer'},gW),d=wirePath(a,b);
+  el('path',{d,stroke:'transparent','stroke-width':10,fill:'none'},g);
+  el('path',{d,stroke:w.color==='#1b1b1b'?'#555':'#00000088','stroke-width':4.6,fill:'none','stroke-linecap':'round'},g);
+  el('path',{d,stroke:w.color,'stroke-width':3.2,fill:'none','stroke-linecap':'round'},g);
+  if(sel&&sel.w===w.id)el('path',{d,stroke:'#ff8a00','stroke-width':1.5,fill:'none','stroke-dasharray':'5 3'},g);
+  const ends=[a,b].map(n=>el('circle',{cx:n.x,cy:n.y,r:3.4,fill:levels?'#999':w.color,stroke:'#222','stroke-width':.8},g));WEL.set(w.id,ends)}}
+function rebuild(){buildNets();renderICs();renderWires();simulate();save();renderPractice();$('#cnt').textContent=`ICs: ${S.ics.length} · Wires: ${S.wires.length}`}
+
+/* ================= HIT TESTING ================= */
+const YROWS=[];RAILS.forEach(([n,y])=>YROWS.push([y,c=>c%6!==5?'r'+n+c:null]));[1,2].forEach(b=>{for(const r of ROWS)YROWS.push([rowY(b,r),c=>'h'+b+r+c])});
+function nodeAt(x,y){for(const id of SOCKS){const n=nodes[id];if((n.x-x)**2+(n.y-y)**2<14*14)return id}
+  const c=Math.round((x-BX)/P);if(c<0||c>=COLS||Math.abs(x-colX(c))>6.5)return null;
+  for(const [yy,f] of YROWS)if(Math.abs(y-yy)<=6.5)return f(c);return null}
+function pt(e){const m=svg.getScreenCTM().inverse(),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return p}
+
+/* ================= PLACEMENT ================= */
+function snap(type,x,y){const h=DEFS[type].pins/2;const b=Math.abs(y-(rowY(2,'e')+P))<Math.abs(y-(rowY(1,'e')+P))?2:1;const c=Math.round((x-BX)/P-(h-1)/2);return {b,c}}
+function validAt(type,b,c,ignore){const h=DEFS[type].pins/2;if(c<0||c+h-1>=COLS)return false;
+  for(let k=0;k<h;k++)for(const r of 'ef'){const o=OCC['h'+b+r+(c+k)];if(o&&o.ic!==ignore)return false}
+  for(const ic of S.ics){if(ic.id===ignore||ic.b!==b)continue;const h2=half(ic);if(c<=ic.c+h2-1+0&&ic.c<=c+h-1)return false}return true}
+function ghost(type,b,c,ok){gOv.innerHTML='';const g=el('g',{},gOv);drawIC(type,b,c,g,true,ok)}
+
+/* ================= HISTORY / SAVE ================= */
+const snapshot=()=>JSON.stringify({ics:S.ics.map(({id,type,b,c})=>({id,type,b,c})),wires:S.wires});
+function pushUndo(){undoS.push(snapshot());if(undoS.length>100)undoS.shift();redoS=[]}
+function restore(js){const o=JSON.parse(js);S.ics=o.ics.filter(i=>DEFS[i.type]).map(i=>({...i,st:{},last:{},out:{}}));S.wires=o.wires.filter(w=>nodes[w.a]&&nodes[w.b]);sel=null;rebuild()}
+function undo(){if(!undoS.length)return;redoS.push(snapshot());restore(undoS.pop())}
+function redo(){if(!redoS.length)return;undoS.push(snapshot());restore(redoS.pop())}
+function save(){try{localStorage.setItem('dbt-sim-v1',JSON.stringify({power:S.power,mode:S.mode,vvar:S.vvar,freqIdx:S.freqIdx,sw:S.sw,ics:S.ics.map(({id,type,b,c})=>({id,type,b,c})),wires:S.wires,uid:uidN}))}catch(e){}}
+function loadObj(o){S.power=!!o.power;S.mode=o.mode==='CMOS'?'CMOS':'TTL';S.vvar=+o.vvar||5;S.freqIdx=Math.min(6,Math.max(0,o.freqIdx|0));S.sw=Array.isArray(o.sw)&&o.sw.length===16?o.sw.map(v=>v?1:0):Array(16).fill(0);
+  S.ics=(o.ics||[]).filter(i=>DEFS[i.type]).map(i=>({id:String(i.id),type:i.type,b:i.b===2?2:1,c:i.c|0,st:{},last:{},out:{}}));S.wires=(o.wires||[]).filter(w=>nodes[w.a]&&nodes[w.b]).map(w=>({id:String(w.id),a:w.a,b:w.b,color:COLORS.includes(w.color)?w.color:COLORS[0]}));
+  uidN=Math.max(uidN,o.uid|0,1+Math.max(0,...S.ics.concat(S.wires).map(x=>+String(x.id).slice(1)||0)));sel=null;rebuild()}
+
+/* ================= INTERACTION ================= */
+let view={x:0,y:0,w:W,h:H};
+function setView(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`);const r=svg.getBoundingClientRect();$('#zp').textContent=Math.round(r.width/view.w*100)+'%'}
+function fit(){const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);const all=a>=1.15,FW=all?WT:W,bw=FW+30,bh=H+140;if(bw/bh>a){view.w=bw;view.h=bw/a}else{view.h=bh;view.w=bh*a}view.x=(FW-view.w)/2;view.y=(H-view.h)/2-14;setView()}
+function zoom(k,cx,cy){if(cx===undefined){cx=view.x+view.w/2;cy=view.y+view.h/2}const nw=view.w*k;if(nw<180||nw>W*3)return;view.x=cx-(cx-view.x)*k;view.y=cy-(cy-view.y)*k;view.w=nw;view.h*=k;setView()}
+new ResizeObserver(()=>{const r=svg.getBoundingClientRect();const a=r.width/Math.max(1,r.height);view.h=view.w/a;setView()}).observe(svg);
+
+function control(ctl,e){const [k,v]=ctl.split(':');
+  if(k==='power'){S.power=!S.power;if(!S.power){S.ics.forEach(i=>{i.st={};i.last={}})}toast(S.power?'Power ON':'Power OFF')}
+  else if(k==='mode'){S.mode=S.mode==='TTL'?'CMOS':'TTL';if(S.mode==='CMOS')toast('CMOS mode: switches, pulsers and clock now output 15 V — this destroys 74LS (TTL) chips!',4500)}
+  else if(k==='sw')S.sw[+v]^=1;
+  else if(k==='pul'){pul[+v]=1;pulHeld=+v}
+  else if(k==='vv')S.vvar=Math.min(15,Math.max(3,S.vvar+(+v)*.5));
+  else if(k==='fq'){S.freqIdx=Math.min(6,Math.max(0,S.freqIdx+(+v)));clkAcc=0}
+  else if(k==='td')SC.td=Math.min(TDS.length-1,Math.max(0,SC.td+(+v)));else if(k==='run')SC.run=!SC.run;else if(k==='trig')SC.trig=!SC.trig;else if(k==='auto')autoset();
+  simulate();save()}
+let pulHeld=-1;
+svg.addEventListener('contextmenu',e=>{e.preventDefault();if(wiring){cancelWire();return}const w=e.target.closest('[data-wire]'),i=e.target.closest('[data-ic]');
+  if(w){pushUndo();S.wires=S.wires.filter(x=>x.id!==w.dataset.wire);sel=null;rebuild()}else if(i){pushUndo();S.ics=S.ics.filter(x=>x.id!==i.dataset.ic);sel=null;rebuild()}});
+svg.addEventListener('pointerdown',e=>{if(e.button===2)return;const p=pt(e);hideTip();
+  const c=e.target.closest('[data-ctl]');if(c){control(c.dataset.ctl,e);return}
+  if(tool==='remove'){const w=e.target.closest('[data-wire]'),i=e.target.closest('[data-ic]');if(w||i){pushUndo();if(w)S.wires=S.wires.filter(x=>x.id!==w.dataset.wire);else S.ics=S.ics.filter(x=>x.id!==i.dataset.ic);sel=null;rebuild()}else{pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};svg.setPointerCapture(e.pointerId)}return}
+  if(tool==='place'&&!place){toast('Pick an IC from the tray on the left first.');return}
+  if(probeMode){const id=nodeAt(p.x,p.y);if(id){probeAt=id;gGd.innerHTML='';const n=nodes[id];el('circle',{cx:n.x,cy:n.y,r:9,fill:'none',stroke:'#ff2bd6','stroke-width':3},gGd);el('path',{d:`M${n.x} ${n.y-9} l14 -30`,stroke:'#ff2bd6','stroke-width':4,'stroke-linecap':'round'},gGd);simulate()}return}
+  if(place){const {b,c}=snap(place,p.x,p.y);if(validAt(place,b,c)){pushUndo();S.ics.push({id:uid(),type:place,b,c,st:{},last:{},out:{}});sel={ic:S.ics[S.ics.length-1].id};if(!e.shiftKey){place=null;gOv.innerHTML='';setTool('wire')}rebuild();setHint()}else toast('Cannot place here — the IC must straddle the centre channel on free holes.');return}
+  const id=nodeAt(p.x,p.y);
+  if(id&&!(OCC[id])){if(wiring){if(id===wiring){cancelWire();return}pushUndo();S.wires.push({id:uid(),a:wiring,b:id,color:autoC?autoCol(wiring,id):wcolor});wiring=null;gOv.innerHTML='';rebuild();setHint();return}
+    wiring=id;setHint();drawRubber(p);return}
+  if(id&&OCC[id]&&wiring&&!e.target.closest('[data-wire]')){toast('That hole is already used. Use another hole in the same strip — all 5 holes of a strip are connected.');return}
+  const w=e.target.closest('[data-wire]');if(w&&!wiring){sel={w:w.dataset.wire};renderWires();renderSel();return}
+  const ic=e.target.closest('[data-ic]');if(ic&&!wiring){const o=S.ics.find(x=>x.id===ic.dataset.ic);drag={ic:o,x:p.x,y:p.y,moved:false};svg.setPointerCapture(e.pointerId);return}
+  if(wiring){cancelWire();return}
+  if(sel){sel=null;renderICs();renderWires()}
+  pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointermove',e=>{const p=pt(e);
+  if(pan){const r=svg.getBoundingClientRect(),s=view.w/r.width;view.x=pan.vx-(e.clientX-pan.x)*s;view.y=pan.vy-(e.clientY-pan.y)*s;setView();return}
+  if(drag){if(Math.hypot(p.x-drag.x,p.y-drag.y)>5)drag.moved=true;if(drag.moved){const h=half(drag.ic);const {b,c}=snap(drag.ic.type,colX(drag.ic.c)+(h-1)*P/2+(p.x-drag.x),p.y);drag.to={b,c};ghost(drag.ic.type,b,c,validAt(drag.ic.type,b,c,drag.ic.id))}return}
+  if(place){const {b,c}=snap(place,p.x,p.y);ghost(place,b,c,validAt(place,b,c));}
+  if(wiring)drawRubber(p);
+  hover(p,e)});
+svg.addEventListener('pointerup',e=>{if(pulHeld>=0){pul[pulHeld]=0;pulHeld=-1;simulate()}
+  if(pan){pan=null}
+  if(drag){const d=drag;drag=null;gOv.innerHTML='';if(d.moved&&d.to){if(validAt(d.ic.type,d.to.b,d.to.c,d.ic.id)){pushUndo();d.ic.b=d.to.b;d.ic.c=d.to.c;rebuild()}else toast('Cannot move there.')}else{sel={ic:d.ic.id};renderICs();renderWires();showPin(d.ic.type)}}});
+window.addEventListener('pointerup',()=>{if(pulHeld>=0){pul[pulHeld]=0;pulHeld=-1;simulate()}});
+svg.addEventListener('wheel',e=>{e.preventDefault();const p=pt(e);
+  const c=e.target.closest('[data-ctl]');if(c&&/^(vv|fq|td)/.test(c.dataset.ctl)){control(c.dataset.ctl.split(':')[0]+':'+(e.deltaY<0?1:-1));return}
+  zoom(e.deltaY>0?1.12:1/1.12,p.x,p.y)},{passive:false});
+svg.addEventListener('pointerleave',()=>{hideTip();gHL.innerHTML=''});
+function drawRubber(p){gOv.innerHTML='';const a=nodes[wiring];el('path',{d:wirePath(a,p),stroke:wcolor,'stroke-width':3,fill:'none','stroke-dasharray':'6 4','stroke-linecap':'round'},gOv);el('circle',{cx:a.x,cy:a.y,r:5,fill:'none',stroke:'#ff8a00','stroke-width':2},gOv)}
+function cancelWire(){wiring=null;gOv.innerHTML='';setHint()}
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;
+  if(e.key==='Escape'){closeModal();setTool('wire')}
+  else if(e.ctrlKey||e.metaKey||e.altKey){}
+  else if(/^[pP]$/.test(e.key))setTool(tool==='probe'?'wire':'probe');else if(/^[wW]$/.test(e.key))setTool('wire');else if(/^[iI]$/.test(e.key))setTool('place');else if(/^[rR]$/.test(e.key))setTool(tool==='remove'?'wire':'remove');
+  else if(/^[lL]$/.test(e.key))$('#bLevels').click();else if(/^[fF]$/.test(e.key))fit();else if(e.key==='?')tour();else if(e.key==='+'||e.key==='=')zoom(1/1.2);else if(e.key==='-')zoom(1.2)
+  else if(e.key==='Delete'||e.key==='Backspace'){delSel()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}});
+function delSel(){if(!sel)return;pushUndo();if(sel.w)S.wires=S.wires.filter(x=>x.id!==sel.w);if(sel.ic)S.ics=S.ics.filter(x=>x.id!==sel.ic);sel=null;rebuild()}
+
+/* ---- hover info ---- */
+const tip=$('#tip');function hideTip(){tip.style.display='none'}
+function describe(root){const out=[];for(const id of SOCKS)if(SN[id]===root)out.push(nodes[id].label.split(' (')[0]);
+  for(const ic of S.ics){const d=DEFS[ic.type];for(let p=1;p<=d.pins;p++)if(PN[ic.id][p]===root)out.push(`${icLabel(ic)} ${ic.type} pin ${p} (${d.names[p-1]})`)}return out}
+function hover(p,e){gHL.innerHTML='';const id=nodeAt(p.x,p.y);let html='';
+  const icEl=e.target.closest('[data-ic]');
+  if(id){const n=nodes[id],base=n.base;
+    for(const h of BASEH[base]||[]){const m=nodes[h];el('rect',{x:m.x-5,y:m.y-5,width:10,height:10,rx:2,fill:'#ffd400',opacity:.55},gHL)}
+    if(id[0]==='h'){const b=id[1],r=id[2],c=+id.slice(3);const top=ROWS.indexOf(r)<5;html=`<b>Breadboard ${b}, column ${c+1}, row ${r}</b><br>Holes ${top?'a–e':'f–j'} of this column are connected together.`}
+    else if(id[0]==='r')html=`<b>${n.label}</b>`;else html=`<b>${esc(n.label)}</b>`;
+    const o=OCC[id];if(o&&o.ic){const ic=S.ics.find(x=>x.id===o.ic);html+=`<br>Occupied by ${icLabel(ic)} ${ic.type} pin ${o.p} (${esc(DEFS[ic.type].names[o.p-1])})`}
+    else if(o)html+='<br>Occupied by a wire';
+    if(buildNetsDone&&!exam){const root=find(base);const mem=describe(root).filter(s=>s!==n.label.split(' (')[0]);if(mem.length)html+=`<br><span style="opacity:.8">Connected to: ${esc(mem.slice(0,8).join(', '))}${mem.length>8?' …':''}</span>`;
+      if(levels){const l=lvAt(root);html+=`<br>Level: <b style="color:${LV_COL[l.lvl]}">${{H:'HIGH (1)',L:'LOW (0)',Z:'floating',X:'CONFLICT / short',N:'negative voltage'}[l.lvl]}</b>`}}
+  }else if(icEl){const ic=S.ics.find(x=>x.id===icEl.dataset.ic);if(ic){const d=DEFS[ic.type];html=`<b>${icLabel(ic)}: ${LS(ic.type)}</b> — ${esc(d.title)}<br>VCC pin ${d.vcc}, GND pin ${d.gnd}${ic.burnt?'<br><b style="color:#ff6b6b">BURNT: '+esc(ic.burnt)+'</b>':ic.powered?'':'<br><span style="color:#ffb3b3">Not powered</span>'}<br><span style="opacity:.8">Drag to move · right-click to remove</span>`}}
+  else{const c=e.target.closest('[data-ctl]');if(c){const k=c.dataset.ctl.split(':')[0];html={power:'Main power switch',mode:'Mode: TTL (5 V) / CMOS (15 V) for switches, pulsers and clock',sw:'Data switch — click to toggle 0 / 1',pul:'Pulser — press and hold for a single clean pulse',vv:'Adjust variable supply (or scroll)',fq:'Change clock frequency (or scroll)',td:'Oscilloscope time per division (or scroll)',run:'Run / stop (freeze) the oscilloscope display',trig:'Trigger: lock the display to CH1 rising edges, or free-run',auto:'Autoset: pick a time base that shows about 3 cycles'}[k]||''}}
+  if(html){tip.innerHTML=html;tip.style.display='block';const r=$('#stage').getBoundingClientRect();let x=e.clientX-r.left+14,y=e.clientY-r.top+14;if(x>r.width-310)x-=330;if(y>r.height-120)y-=120;tip.style.left=x+'px';tip.style.top=y+'px'}else hideTip()}
+let buildNetsDone=true;
+
+/* ================= SIDE PANELS ================= */
+function setTool(t){if(t!=='probe'&&probeMode)setProbe(false,1);tool=t;if(t==='probe'&&!probeMode)setProbe(true,1);if(t!=='place'){place=null;gOv.innerHTML='';document.querySelectorAll('.icr.sel').forEach(x=>x.classList.remove('sel'))}if(t!=='wire')cancelWire();
+  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));if(t==='place'&&!place){toast('Pick an IC from the tray below, then click the breadboard.');$('#icq').focus()}if(t==='remove')toast('Remove tool: click a wire or IC to delete it. Esc to stop.');setHint()}
+function colOf(id){if(!id)return null;if(id==='p5'||id==='vp'||/^r[TMB]\+/.test(id))return COLORS[0];if(/^(g0a|g0b|com|sgnd|m5|vn)$/.test(id)||/^r[TMB]-/.test(id))return COLORS[1];if(/^sw\d/.test(id))return COLORS[2];if(/^(clk|pul\d)$/.test(id))return COLORS[7];if(/^(led|b[UL]_)/.test(id))return COLORS[3];if(/^ch\d/.test(id))return COLORS[6];return null}
+function autoCol(a,b){return colOf(a)||colOf(b)||wcolor}
+function setProbe(on,fromTool){probeMode=on;if(!fromTool){tool=on?'probe':'wire';document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool))}if(!on){probeAt=null;gGd.innerHTML='';$('#prb').textContent=''}else{cancelWire();place=null;gOv.innerHTML='';toast('Logic probe: click any hole, pin or socket to test it. Esc or P to put the probe down.')}setHint();simulate()}
+function setHint(){$('#hint').innerHTML=tool==='remove'?'<b>Remove tool</b> — click a wire or IC to delete it (Esc to stop)':tool==='place'&&!place?'Pick an IC from the tray, then click across a breadboard channel':probeMode?'<b>Logic probe in hand</b> — click any point to read it (COM must be wired to 0). Esc to put it down':place?`Placing <b>${LS(place)}</b> — click the breadboard across a centre channel (Esc to cancel, Shift-click to place several)`:wiring?`Wire started at <b>${esc(nodes[wiring].label||wiring)}</b> — click a socket or free hole to finish (Esc / right-click to cancel)`:'Hover any hole to inspect continuity · click a socket or hole to start a cord · right-click to delete · scroll to zoom'}
+function renderSel(){const el_=$('#sel');if(sel&&sel.ic){const ic=S.ics.find(x=>x.id===sel.ic);if(!ic){el_.innerHTML='';return}const d=DEFS[ic.type];
+    el_.innerHTML=`<div class="card"><b>${icLabel(ic)}: ${LS(ic.type)}</b> — ${esc(d.title)}<div style="font-size:13px;color:var(--mut);margin:4px 0">${esc(d.desc)}</div>${ic.burnt?`<div class="chk err">Burnt: ${esc(ic.burnt)}</div>`:''}<div class="grp"><button id="sDel">Remove IC</button>${ic.burnt?'<button id="sRep">Replace with a new chip</button>':''}<button id="sPin">Show pinout</button></div></div>`;
+    $('#sDel').onclick=delSel;$('#sPin').onclick=()=>{showPin(ic.type);tab('pin')};if(ic.burnt)$('#sRep').onclick=()=>{ic.burnt=false;ic.st={};ic.last={};renderICs();simulate()}}
+  else if(sel&&sel.w)el_.innerHTML=`<div class="card">Wire selected. <button id="sDel">Delete wire</button></div>`,$('#sDel').onclick=delSel;
+  else el_.innerHTML=''}
+$('#icq').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#icl [data-ic]').forEach(b=>b.hidden=!!q&&!b.dataset.k.includes(q));document.querySelectorAll('#icl h3').forEach(h=>{const g=h.nextElementSibling;const any=[...g.children].some(b=>!b.hidden);h.hidden=g.hidden=!any})};
+function renderICList(){$('#trayT').textContent=`74xx TTL IC tray (${Object.keys(DEFS).length})`;
+  $('#icl').innerHTML=CATS.map(cat=>`<h3>${cat}</h3><div class="ics">${Object.values(DEFS).filter(d=>d.cat===cat).map(d=>{const odd=d.vcc!==d.pins||d.gnd!==d.pins/2;return `<button class="icr" data-ic="${d.name}" data-k="${esc((d.name+' '+LS(d.name)+' '+d.title+' '+d.cat+' '+d.desc).toLowerCase())}" title="${esc(d.desc)}"><span class="icn"><b>${d.name}</b><small>${esc(d.title)}</small></span>${odd?`<span class="pwr" title="Unusual power pins: VCC ${d.vcc}, GND ${d.gnd}">PWR ${d.vcc}/${d.gnd}</span>`:''}<span class="pc">${d.pins}P</span></button>`}).join('')}</div>`).join('');
+  $('#icl').onclick=e=>{const b=e.target.closest('[data-ic]');if(!b)return;setTool('place');place=b.dataset.ic;document.querySelectorAll('.icr').forEach(x=>x.classList.toggle('sel',x===b));setHint();showPin(place);toast('Now click across a breadboard channel to place '+LS(place)+' (Shift-click to place several)')}}
+function pinSVG(type){const d=DEFS[type],h=d.pins/2,Hh=h*26+30;let s=`<svg viewBox="0 0 340 ${Hh}" xmlns="${NS}" font-family="Inter,Arial" font-size="12.5">`;
+  s+=`<rect x="120" y="10" width="100" height="${h*26+8}" rx="6" fill="#202124"/><path d="M155 10 a15 15 0 0 0 30 0" fill="#555"/><text x="170" y="${Hh/2}" fill="#eee" text-anchor="middle" font-size="13" font-family="Consolas,monospace">${LS(type)}</text>`;
+  const col=n=>n==='VCC'?'#d33':n==='GND'?'#36c':n==='NC'?'#999':'currentColor';
+  for(let i=0;i<h;i++){const y=30+i*26,pl=i+1,pr=d.pins-i,nl=d.names[pl-1],nr=d.names[pr-1];
+    s+=`<rect x="106" y="${y-6}" width="14" height="10" fill="#c9ccd0"/><text x="128" y="${y+3}" fill="#bbb" font-size="10">${pl}</text><text x="100" y="${y+3}" text-anchor="end" fill="${col(nl)}" font-weight="${d.outs.includes(pl)?700:400}">${esc(nl)}${d.outs.includes(pl)?' ◂':''}</text>`;
+    s+=`<rect x="220" y="${y-6}" width="14" height="10" fill="#c9ccd0"/><text x="212" y="${y+3}" fill="#bbb" font-size="10" text-anchor="end">${pr}</text><text x="240" y="${y+3}" fill="${col(nr)}" font-weight="${d.outs.includes(pr)?700:400}">${d.outs.includes(pr)?'▸ ':''}${esc(nr)}</text>`}
+  return s+'</svg>'}
+function showPin(type){$('#pinSel').value=type;if(exam){$('#pinOut').innerHTML='<div class="chk info">Pinout sheets are hidden in Exam mode.</div>';return}const d=DEFS[type];$('#pinOut').innerHTML=`<h3>${LS(type)} — ${esc(d.title)}</h3><p>${esc(d.desc)}</p>${pinSVG(type)}<p style="font-size:13px;color:var(--mut)">Top view, notch up (datasheet style). Bold names with arrows are outputs. A trailing <span class="k">'</span> means active-LOW. On the breadboard the notch faces left, so pin 1 is the bottom-left leg and numbering runs left→right along the bottom, then right→left along the top.</p>`}
+function tab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('act',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('act',p.id==='p-'+t))}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
+
+function renderChecks(){if(exam){$('#chkl').innerHTML='<div class="chk info">Exam mode is on — automatic checks are hidden, just like in the real lab. Debug with the logic probe and the oscilloscope.</div>';$('#badge').hidden=true;return}const L=[];
+  if(!S.power)L.push(['info','Power switch is OFF. Nothing on the board works until you switch it ON (top-centre).']);
+  if(S.mode==='CMOS')L.push(['err','MODE is CMOS (15 V). Data switches, pulsers and the clock output 15 V, which destroys 74LS TTL chips. Switch MODE to TTL.']);
+  for(const [n,v] of NV)if(v.lvl==='X'){L.push(['err','Short circuit / output fight: a net is driven HIGH and LOW at the same time. It connects: '+esc(describe(n).slice(0,6).join(', '))])}
+  if(osc)L.push(['warn','The circuit is oscillating (outputs keep changing) — check for a feedback loop.']);
+  if(S.power)for(const ic of S.ics){const d=DEFS[ic.type],pn=PN[ic.id],nm=icLabel(ic)+' '+LS(ic.type);
+    if(ic.burnt){L.push(['err',`${nm} is burnt (${esc(ic.burnt)}). Remove it or press “Replace” in the ICs tab.`]);continue}
+    if(!ic.powered){const v=lvAt(pn[d.vcc]),g=lvAt(pn[d.gnd]);const why=[];if(v.lvl!=='H')why.push(`pin ${d.vcc} (VCC) is not connected to +5 V`);else if(v.v<4.5||v.v>5.5)why.push(`VCC is ${v.v} V — needs 5 V`);if(g.lvl!=='L')why.push(`pin ${d.gnd} (GND) is not connected to 0 V`);L.push(['err',`${nm} has no power: ${why.join('; ')}.`]);continue}
+    const used=p=>(BASEH[nodes[pinHole(ic,p)].base]||[]).some(h=>OCC[h]&&OCC[h].w);
+    const fl=[];for(let p=1;p<=d.pins;p++){if(p===d.vcc||p===d.gnd||d.outs.includes(p)||d.nc.includes(p))continue;if(lvAt(pn[p]).lvl!=='Z')continue;
+      if(d.gates){const g=d.gates.find(x=>x.i.includes(p));if(g&&!used(g.o))continue}fl.push(`${p} (${d.names[p-1]})`)}
+    if(fl.length)L.push(['warn',`${nm}: floating input pins ${fl.join(', ')} — TTL reads an open input as HIGH. In the lab, connect every used input to a switch, +5 V or 0 V.`])}
+  if(S.power&&lvAt(SN.probe).lvl!=='Z'&&lvAt(SN.com).lvl!=='L')L.push(['warn','Logic probe COM is not connected to ground (0). Wire COM to a 0 socket so the probe can read.']);
+  if(S.wires.some(w=>[w.a,w.b].some(x=>x==='vp'||x==='vn'))&&SN.g0b!==SN.g0a)L.push(['warn',"The variable supply's 0 is FLOATING (not tied to the trainer ground), so +VE / −VE give nothing useful. Link the variable supply's 0 socket to the fixed-supply 0."]);
+  if(S.wires.some(w=>/^ch\d/.test(w.a)||/^ch\d/.test(w.b))&&SN.sgnd!==SN.g0a)L.push(['warn','Oscilloscope probe GND is not clipped to circuit 0 V — the scope shows nothing until you connect it.']);
+  const gnd=S.wires.some(w=>[w.a,w.b].some(x=>x==='g0a'||x==='g0b')),vcc=S.wires.some(w=>[w.a,w.b].includes('p5'));
+  if(S.ics.length&&!vcc)L.push(['warn','Nothing is wired to the +5 V socket yet. Run a wire from +5 to a breadboard power rail.']);
+  if(S.ics.length&&!gnd)L.push(['warn','Nothing is wired to a 0 (ground) socket yet. Run a wire from 0 to a breadboard rail.']);
+  if(!L.length)L.push(['ok',S.ics.length?'No problems found. All ICs are powered.':'Board is empty. Pick an IC from the ICs tab or load an experiment demo.']);
+  $('#chkl').innerHTML=L.map(([c,m])=>`<div class="chk ${c}">${m}</div>`).join('');
+  const n=L.filter(x=>x[0]==='err'||x[0]==='warn').length;$('#badge').hidden=!n;$('#badge').textContent=n}
+
+/* ================= DEMO BUILDER ================= */
+const Y=COLORS[2],G=COLORS[3],BL=COLORS[4],OR=COLORS[5],PU=COLORS[7],RD=COLORS[0],BK=COLORS[1],WH=COLORS[6];
+const B={
+  ic(type,b,c){const ic={id:uid(),type,b,c,st:{},last:{},out:{}};S.ics.push(ic);refreshOcc();const d=DEFS[type],rp=b===1?'T':'M';
+    B.w(B.at(ic,d.vcc),B.rail(rp+'+',B.col(ic,d.vcc)),RD);B.w(B.at(ic,d.gnd),B.rail(rp+'-',B.col(ic,d.gnd)),BK);return ic},
+  col:(ic,p)=>+pinHole(ic,p).slice(3),
+  at(ic,p){const h=pinHole(ic,p),top=h[2]==='e',c=B.col(ic,p);for(const r of top?'abcd':'jihg'){const id='h'+ic.b+r+c;if(!OCC[id]){OCC[id]={w:'t'};return id}}throw new Error('strip full '+ic.type+' pin '+p)},
+  rail(n,c){for(let k=0;k<COLS;k++)for(const cc of [c+k,c-k]){const id='r'+n+cc;if(nodes[id]&&!OCC[id]){OCC[id]={w:'t'};return id}}},
+  r:x=>typeof x==='string'?x:B.at(x[0],x[1]),
+  w(a,b,color){S.wires.push({id:uid(),a,b,color})},
+  c(a,b,color=Y){B.w(B.r(a),B.r(b),color)},
+  hi(ic,p){B.w(B.at(ic,p),B.rail((ic.b===1?'T':'M')+'+',B.col(ic,p)),RD)},
+  lo(ic,p){B.w(B.at(ic,p),B.rail((ic.b===1?'T':'M')+'-',B.col(ic,p)),BK)}};
+let CAPTURE=null;
+function buildInto(fn){S.ics=[];S.wires=[];refreshOcc();B.w('p5',B.rail('T+',0),RD);B.w('g0a',B.rail('T-',1),BK);B.w('p5',B.rail('M+',0),RD);B.w('g0a',B.rail('M-',1),BK);fn()}
+function demo(name,fn,tips){if(CAPTURE){CAPTURE.spec={name,fn,tips};return}
+  pushUndo();sel=null;place=null;cancelWire();try{buildInto(fn)}catch(err){console.error(err);toast('Demo error: '+err.message)}
+  S.power=true;S.mode='TTL';S.sw=Array(16).fill(0);rebuild();toast('Loaded demo: '+name+(tips?' — '+tips:''),5000);tab('exps')}
+const sw=n=>'sw'+n,LR=n=>'ledr'+n,LG=n=>'ledg'+n;
+const DEMOS={
+  gate:t=>demo(LS(t),()=>{const ic=B.ic(t,1,26);DEFS[t].gates.forEach((g,k)=>{if(k>1)return;g.i.forEach((p,j)=>B.c(sw(k*4+j+1),[ic,p]));B.c([ic,g.o],LR(k+1),G)})},'gate 1 inputs on SW1…, output on LED 1; gate 2 inputs on SW5…, output on LED 2'),
+  sop:()=>demo('F = A\'C + AB\'',()=>{const n=B.ic('7404',1,4),a=B.ic('7408',1,20),o=B.ic('7432',1,36);
+    B.c(sw(1),[n,1]);B.c(sw(2),[n,3]);B.c([n,2],[a,1],BL);B.c(sw(3),[a,2]);B.c(sw(1),[a,4]);B.c([n,4],[a,5],BL);B.c([a,3],[o,1],OR);B.c([a,6],[o,2],OR);B.c([o,3],LR(1),G)},'A=SW1, B=SW2, C=SW3, F on LED 1'),
+  nandsop:()=>demo('F = A\'C + AB\' with NAND only',()=>{const n=B.ic('7400',1,10),m=B.ic('7400',1,30);
+    B.c(sw(1),[n,1]);B.c(sw(1),[n,2]);B.c(sw(2),[n,4]);B.c(sw(2),[n,5]);
+    B.c([n,3],[n,9],BL);B.c(sw(3),[n,10]);B.c(sw(1),[n,12]);B.c([n,6],[n,13],BL);
+    B.c([n,8],[m,1],OR);B.c([n,11],[m,2],OR);B.c([m,3],LR(1),G)},'A=SW1, B=SW2, C=SW3, F on LED 1 (NAND gates used as inverters, then NAND–NAND)'),
+  ha:()=>demo('Half adder',()=>{const x=B.ic('7486',1,10),a=B.ic('7408',1,30);B.c(sw(1),[x,1]);B.c(sw(2),[x,2]);B.c(sw(1),[a,1]);B.c(sw(2),[a,2]);B.c([x,3],LR(1),G);B.c([a,3],LR(2),G)},'A=SW1, B=SW2, Sum=LED 1, Carry=LED 2'),
+  fa:()=>demo('Full adder (gates)',()=>{const x=B.ic('7486',1,4),a=B.ic('7408',1,22),o=B.ic('7432',1,40);
+    B.c(sw(1),[x,1]);B.c(sw(2),[x,2]);B.c([x,3],[x,4],BL);B.c(sw(3),[x,5]);B.c([x,6],LR(1),G);
+    B.c(sw(1),[a,1]);B.c(sw(2),[a,2]);B.c([x,3],[a,4],BL);B.c(sw(3),[a,5]);B.c([a,3],[o,1],OR);B.c([a,6],[o,2],OR);B.c([o,3],LR(2),G)},'A=SW1, B=SW2, Cin=SW3, Sum=LED 1, Cout=LED 2'),
+  hs:()=>demo('Half subtractor',()=>{const x=B.ic('7486',1,4),n=B.ic('7404',1,22),a=B.ic('7408',1,40);
+    B.c(sw(1),[x,1]);B.c(sw(2),[x,2]);B.c([x,3],LR(1),G);B.c(sw(1),[n,1]);B.c([n,2],[a,1],BL);B.c(sw(2),[a,2]);B.c([a,3],LR(2),G)},'A=SW1, B=SW2, Difference=LED 1, Borrow=LED 2'),
+  add4:()=>demo('4-bit adder 7483',()=>{const u=B.ic('7483',1,26);[10,8,3,1].forEach((p,i)=>B.c(sw(i+1),[u,p]));[11,7,4,16].forEach((p,i)=>B.c(sw(i+5),[u,p]));B.c(sw(9),[u,13]);
+    [9,6,2,15].forEach((p,i)=>B.c([u,p],LR(i+1),G));B.c([u,14],LR(5),G)},'A1–A4 = SW1–4, B1–B4 = SW5–8, C0 = SW9; Σ1–Σ4 = LED 1–4, C4 = LED 5. Note 7483 power is pin 5 / pin 12'),
+  sub4:()=>demo('4-bit adder/subtractor',()=>{const u=B.ic('7483',1,34),x=B.ic('7486',1,8);
+    [10,8,3,1].forEach((p,i)=>B.c(sw(i+1),[u,p]));const xg=[[1,2,3],[4,5,6],[9,10,8],[12,13,11]];
+    xg.forEach(([i1,i2,o],k)=>{B.c(sw(k+5),[x,i1]);B.c(sw(9),[x,i2]);B.c([x,o],[u,[11,7,4,16][k]],BL)});B.c(sw(9),[u,13]);
+    [9,6,2,15].forEach((p,i)=>B.c([u,p],LR(i+1),G));B.c([u,14],LR(5),G)},'A = SW1–4, B = SW5–8 (LSB first), M = SW9 (0 add, 1 subtract). Result on LED 1–4, carry on LED 5'),
+  b2g:()=>demo('Binary → Gray',()=>{const x=B.ic('7486',1,26);B.c(sw(1),LR(1),G);B.c(sw(1),[x,1]);B.c(sw(2),[x,2]);B.c([x,3],LR(2),G);B.c(sw(2),[x,4]);B.c(sw(3),[x,5]);B.c([x,6],LR(3),G);B.c(sw(3),[x,9]);B.c(sw(4),[x,10]);B.c([x,8],LR(4),G)},'B3 B2 B1 B0 = SW1–4, G3 G2 G1 G0 = LED 1–4'),
+  g2b:()=>demo('Gray → Binary',()=>{const x=B.ic('7486',1,26);B.c(sw(1),LR(1),G);B.c(sw(1),[x,1]);B.c(sw(2),[x,2]);B.c([x,3],LR(2),G);B.c([x,3],[x,4],BL);B.c(sw(3),[x,5]);B.c([x,6],LR(3),G);B.c([x,6],[x,9],BL);B.c(sw(4),[x,10]);B.c([x,8],LR(4),G)},'G3 G2 G1 G0 = SW1–4, B3 B2 B1 B0 = LED 1–4'),
+  ex3:()=>demo('BCD → Excess-3 (7483)',()=>{const u=B.ic('7483',1,26);[1,3,8,10].forEach((p,i)=>B.c(sw(i+1),[u,p]));B.hi(u,11);B.hi(u,7);B.lo(u,4);B.lo(u,16);B.lo(u,13);
+    [15,2,6,9].forEach((p,i)=>B.c([u,p],LR(i+1),G))},'BCD D C B A = SW1–4 (SW1 = MSB). B input hard-wired to 0011. Excess-3 on LED 1–4 (LED 1 = MSB)'),
+  xornand:()=>demo('XOR from 4 NAND gates',()=>{const n=B.ic('7400',1,26);B.c(sw(1),[n,1]);B.c(sw(2),[n,2]);B.c(sw(1),[n,4]);B.c([n,3],[n,5],BL);B.c([n,3],[n,9],BL);B.c(sw(2),[n,10]);B.c([n,6],[n,12],OR);B.c([n,8],[n,13],OR);B.c([n,11],LR(1),G)},'A=SW1, B=SW2, Y = A⊕B on LED 1'),
+  xnornor:()=>demo('XNOR from 4 NOR gates',()=>{const n=B.ic('7402',1,26);B.c(sw(1),[n,2]);B.c(sw(2),[n,3]);B.c(sw(1),[n,5]);B.c([n,1],[n,6],BL);B.c([n,1],[n,8],BL);B.c(sw(2),[n,9]);B.c([n,4],[n,11],OR);B.c([n,10],[n,12],OR);B.c([n,13],LR(1),G)},'A=SW1, B=SW2, Y = (A⊕B)\' on LED 1. 7402 outputs are pins 1, 4, 10, 13'),
+  mux:()=>demo('8:1 MUX 74151',()=>{const u=B.ic('74151',1,26);[4,3,2,1,15,14,13,12].forEach((p,i)=>B.c(sw(i+1),[u,p]));B.c(sw(9),[u,11]);B.c(sw(10),[u,10]);B.c(sw(11),[u,9]);B.lo(u,7);B.c([u,5],LR(1),G);B.c([u,6],LR(2),G)},'D0–D7 = SW1–8, A B C (select) = SW9–11, strobe grounded. Y = LED 1, W = LED 2'),
+  mux4:()=>demo('4:1 MUX 74153',()=>{const u=B.ic('74153',1,26);[6,5,4,3].forEach((p,i)=>B.c(sw(i+1),[u,p]));B.c(sw(5),[u,14]);B.c(sw(6),[u,2]);B.lo(u,1);B.c([u,7],LR(1),G)},'1C0–1C3 = SW1–4, A = SW5, B = SW6, 1G\' grounded, 1Y = LED 1'),
+  demux:()=>demo('1:4 DEMUX 74155',()=>{const u=B.ic('74155',1,26);B.c(sw(1),[u,1]);B.c(sw(2),[u,13]);B.c(sw(3),[u,3]);B.lo(u,2);[7,6,5,4].forEach((p,i)=>B.c([u,p],LR(i+1),G))},'Data = SW1 (into 1C), A = SW2, B = SW3, outputs 1Y0\'–1Y3\' on LED 1–4. Outputs are active-LOW: all LEDs ON except the selected one when data = 1'),
+  dec:()=>demo('3:8 decoder 74138',()=>{const u=B.ic('74138',1,26);B.c(sw(1),[u,1]);B.c(sw(2),[u,2]);B.c(sw(3),[u,3]);B.hi(u,6);B.lo(u,4);B.lo(u,5);[15,14,13,12,11,10,9,7].forEach((p,i)=>B.c([u,p],LR(i+1),G))},'A B C = SW1–3 (A = LSB). Y0\'–Y7\' on LED 1–8: the selected output goes OFF (active-LOW)'),
+  enc:()=>demo('8:3 priority encoder 74148',()=>{const u=B.ic('74148',1,26);[10,11,12,13,1,2,3,4].forEach((p,i)=>B.c(sw(i+1),[u,p]));B.lo(u,5);[9,7,6,14,15].forEach((p,i)=>B.c([u,p],LR(i+1),G))},'Set ALL switches 1–8 to 1 first (inputs are active-LOW). I0–I7 = SW1–8. A0\' A1\' A2\' = LED 1–3, GS\' = LED 4, EO\' = LED 5'),
+  srnand:()=>demo('S\'R\' latch with NAND',()=>{const n=B.ic('7400',1,26);B.c(sw(1),[n,1]);B.c(sw(2),[n,5]);B.c([n,3],[n,4],BL);B.c([n,6],[n,2],BL);B.c([n,3],LR(1),G);B.c([n,6],LR(2),G)},'S\' = SW1, R\' = SW2 (both 1 = hold). Q = LED 1, Q\' = LED 2. Put both switches to 1 then pulse one to 0'),
+  dff:()=>demo('D flip-flop 7474',()=>{const u=B.ic('7474',1,26);B.c(sw(1),[u,2]);B.c('pul1',[u,3],OR);B.c(sw(2),[u,4]);B.c(sw(3),[u,1]);B.c([u,5],LR(1),G);B.c([u,6],LR(2),G)},'D = SW1, CLK = Pulser 1, PRE\' = SW2, CLR\' = SW3 — set SW2 and SW3 to 1 first! Q = LED 1, Q\' = LED 2'),
+  jk:()=>demo('JK flip-flop 7476',()=>{const u=B.ic('7476',1,26);B.c(sw(1),[u,4]);B.c(sw(2),[u,16]);B.c('pul1',[u,1],OR);B.c(sw(3),[u,2]);B.c(sw(4),[u,3]);B.c([u,15],LR(1),G);B.c([u,14],LR(2),G)},'J = SW1, K = SW2, CLK = Pulser 1 (acts on release), PRE\' = SW3, CLR\' = SW4 — set SW3, SW4 to 1. Q = LED 1, Q\' = LED 2'),
+  tff:()=>demo('T flip-flop (JK with J=K)',()=>{const u=B.ic('7476',1,26);B.c(sw(1),[u,4]);B.c(sw(1),[u,16]);B.c('pul1',[u,1],OR);B.hi(u,2);B.hi(u,3);B.c([u,15],LR(1),G);B.c([u,14],LR(2),G)},'T = SW1 (J and K tied), CLK = Pulser 1. Q = LED 1'),
+  c93:()=>demo('4-bit ripple counter 7493',()=>{const u=B.ic('7493',1,26);B.c('clk',[u,14],OR);B.c([u,12],[u,1],BL);B.lo(u,2);B.lo(u,3);
+    [[12,'A'],[9,'B'],[8,'C'],[11,'D']].forEach(([p,l],i)=>{B.c([u,p],LR(i+1),G);B.c([u,p],'bL_'+l,PU)});S.freqIdx=0},'Clock (1 Hz) → CKA; QA → CKB. QA–QD on LED 1–4 and the LSD display'),
+  c93s:()=>demo('Counter waveforms on the oscilloscope',()=>{const u=B.ic('7493',1,26);B.c('clk',[u,14],OR);B.c([u,12],[u,1],BL);B.lo(u,2);B.lo(u,3);B.c('clk','ch1',Y);B.c([u,12],'ch2',G);B.c([u,9],'ch3',PU);B.c([u,11],'ch4',BL);B.w('sgnd',B.rail('T-',45),BK);S.freqIdx=3;SC.td=10;SC.trig=true;SC.run=true},'1 kHz clock on CH1; QA (÷2), QB (÷4), QD (÷16) on CH2–CH4; probe GND clipped to the 0 V rail. Click Scope on the zoom bar to look at it'),
+  c90:()=>demo('Decade counter 7490',()=>{const u=B.ic('7490',1,26);B.c('clk',[u,14],OR);B.c([u,12],[u,1],BL);B.lo(u,2);B.lo(u,3);B.lo(u,6);B.lo(u,7);
+    [[12,'A'],[9,'B'],[8,'C'],[11,'D']].forEach(([p,l],i)=>{B.c([u,p],LR(i+1),G);B.c([u,p],'bL_'+l,PU)});S.freqIdx=0},'Counts 0–9 on the LSD display at 1 Hz'),
+  c193:()=>demo('Up/down counter 74193',()=>{const u=B.ic('74193',1,26);B.c('clk',[u,5],OR);B.c(sw(5),[u,4]);B.c(sw(6),[u,14]);B.c(sw(7),[u,11]);[15,1,10,9].forEach((p,i)=>B.c(sw(i+1),[u,p]));
+    [[3,'A'],[2,'B'],[6,'C'],[7,'D']].forEach(([p,l],i)=>{B.c([u,p],LR(i+1),G);B.c([u,p],'bL_'+l,PU)});S.freqIdx=0},'UP = clock. Set SW5 (DOWN) = 1 and SW7 (LOAD\') = 1 to count; SW6 = CLR; SW1–4 = data to load'),
+  c161:()=>demo('Sync counter 74161',()=>{const u=B.ic('74161',1,26);B.c('clk',[u,2],OR);B.c(sw(6),[u,1]);B.c(sw(5),[u,9]);B.hi(u,7);B.hi(u,10);[3,4,5,6].forEach((p,i)=>B.c(sw(i+1),[u,p]));
+    [[14,'A'],[13,'B'],[12,'C'],[11,'D']].forEach(([p,l],i)=>{B.c([u,p],LR(i+1),G);B.c([u,p],'bL_'+l,PU)});B.c([u,15],LR(5),G);S.freqIdx=0},'Set SW6 (CLR\') = 1 and SW5 (LOAD\') = 1 to count. SW1–4 = parallel data, load by setting SW5 = 0 for one clock'),
+  jkc:()=>demo('3-bit sync counter (JK)',()=>{const u=B.ic('7476',1,6),v=B.ic('7476',1,30),a=B.ic('7408',2,20);
+    B.hi(u,4);B.hi(u,16);[2,3,7,8].forEach(p=>B.hi(u,p));[2,3].forEach(p=>B.hi(v,p));
+    B.c('pul1',[u,1],OR);B.c('pul1',[u,6],OR);B.c('pul1',[v,1],OR);
+    B.c([u,15],[u,9],BL);B.c([u,15],[u,12],BL);B.c([u,15],[a,1],BL);B.c([u,11],[a,2],BL);B.c([a,3],[v,4],PU);B.c([a,3],[v,16],PU);
+    B.c([u,15],LR(1),G);B.c([u,11],LR(2),G);B.c([v,15],LR(3),G)},'Common clock = Pulser 1. Q0, Q1, Q2 on LED 1–3. J0=K0=1, J1=K1=Q0, J2=K2=Q0·Q1'),
+  sr194:()=>demo('Universal shift register 74194',()=>{const u=B.ic('74194',1,26);B.c('pul1',[u,11],OR);B.c(sw(1),[u,1]);B.c(sw(2),[u,9]);B.c(sw(3),[u,10]);B.c(sw(4),[u,2]);B.c(sw(5),[u,7]);[3,4,5,6].forEach((p,i)=>B.c(sw(i+6),[u,p]));
+    [15,14,13,12].forEach((p,i)=>B.c([u,p],LR(i+1),G))},'CLR\' = SW1 (set to 1!), S0 = SW2, S1 = SW3, SR in = SW4, SL in = SW5, A–D = SW6–9, CLK = Pulser 1. QA–QD = LED 1–4'),
+  siso:()=>demo('4-bit SISO/SIPO with 7474',()=>{const u=B.ic('7474',1,10),v=B.ic('7474',1,34);
+    [1,4,10,13].forEach(p=>{B.hi(u,p);B.hi(v,p)});B.c(sw(1),[u,2]);B.c([u,5],[u,12],BL);B.c([u,9],[v,2],BL);B.c([v,5],[v,12],BL);
+    [[u,3],[u,11],[v,3],[v,11]].forEach(x=>B.c('pul1',x,OR));B.c([u,5],LR(1),G);B.c([u,9],LR(2),G);B.c([v,5],LR(3),G);B.c([v,9],LR(4),G)},'Serial in = SW1, CLK = Pulser 1. Q0–Q3 = LED 1–4 (LED 4 is the serial output)'),
+  acc:()=>demo('4-bit accumulator',()=>{const a=B.ic('7483',1,30),r=B.ic('74194',2,30);
+    [10,8,3,1].forEach((p,i)=>B.c(sw(i+1),[a,p]));B.lo(a,13);
+    [[9,3],[6,4],[2,5],[15,6]].forEach(([s,d])=>B.c([a,s],[r,d],BL));
+    [[15,11],[14,7],[13,4],[12,16]].forEach(([q,bb],i)=>{B.c([r,q],[a,bb],PU);B.c([r,q],LR(i+1),G)});
+    B.hi(r,9);B.hi(r,10);B.c(sw(5),[r,1]);B.c('pul1',[r,11],OR);B.c([a,14],LR(5),G)},'Set SW5 (CLR\') = 1. Number to add = SW1–4 (SW1 = LSB). Each press of Pulser 1 does ACC ← ACC + input. ACC on LED 1–4 (LED 1 = LSB), carry on LED 5'),
+  mult:()=>demo('4×4 binary multiplier',()=>{const and=[1,10,19,28].map(c=>B.ic('7408',1,c)),X=B.ic('7483',1,38),Yy=B.ic('7483',1,50),Z=B.ic('7483',2,24);
+    const GP=[[1,2,3],[4,5,6],[9,10,8],[12,13,11]];const pp=(i,j)=>[and[i],GP[j][2]];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++){B.c(sw(j+1),[and[i],GP[j][0]]);B.c(sw(i+5),[and[i],GP[j][1]])}
+    const A=[10,8,3,1],Bp=[11,7,4,16],Sm=[9,6,2,15];
+    B.c(pp(0,0),LR(1),G);
+    [pp(0,1),pp(0,2),pp(0,3)].forEach((x,k)=>B.c(x,[X,A[k]],BL));B.lo(X,1);for(let j=0;j<4;j++)B.c(pp(1,j),[X,Bp[j]],OR);B.lo(X,13);B.c([X,9],LR(2),G);
+    [[X,6],[X,2],[X,15],[X,14]].forEach((x,k)=>B.c(x,[Yy,A[k]],PU));for(let j=0;j<4;j++)B.c(pp(2,j),[Yy,Bp[j]],OR);B.lo(Yy,13);B.c([Yy,9],LR(3),G);
+    [[Yy,6],[Yy,2],[Yy,15],[Yy,14]].forEach((x,k)=>B.c(x,[Z,A[k]],PU));for(let j=0;j<4;j++)B.c(pp(3,j),[Z,Bp[j]],OR);B.lo(Z,13);
+    Sm.forEach((p,k)=>B.c([Z,p],LR(4+k),G));B.c([Z,14],LR(8),G)},'A = SW1–4, B = SW5–8 (first switch of each = LSB). Product P0–P7 on LED 1–8 (LED 1 = LSB)'),
+};
+
+/* ================= EXPERIMENT GUIDES ================= */
+const POWER_STEP='Wire <b>+5</b> → a red (+) breadboard rail and <b>0</b> → a blue (−) rail. Then link each IC\'s VCC and GND pins to those rails.';
+const EXPS=[
+ {t:'1. Logic gates: NOT, AND, OR, NAND, NOR, XOR, XNOR',b:`<p><b>ICs:</b> 7404 (NOT), 7408 (AND), 7432 (OR), 7400 (NAND), 7402 (NOR), 7486 (XOR), 74266 (XNOR).</p><ol><li>Place the IC across the centre channel, notch to the left.</li><li>${POWER_STEP} For all these chips VCC = pin 14, GND = pin 7.</li><li>Inputs A, B → data switches. Output → an LED (RED or GRN socket).</li><li>Toggle switches through 00, 01, 10, 11 and write the truth table (or use <b>Truth table</b> in the toolbar).</li></ol><p><b>Watch out:</b> 7402 NOR has outputs on pins 1, 4, 10, 13 and inputs on 2-3, 5-6, 8-9, 11-12. 7404 has six gates: 1→2, 3→4, 5→6, 9→8, 11→10, 13→12.</p>`,d:[['NOT 7404',()=>DEMOS.gate('7404')],['AND 7408',()=>DEMOS.gate('7408')],['OR 7432',()=>DEMOS.gate('7432')],['NAND 7400',()=>DEMOS.gate('7400')],['NOR 7402',()=>DEMOS.gate('7402')],['XOR 7486',()=>DEMOS.gate('7486')],['XNOR 74266',()=>DEMOS.gate('74266')],['3-in NAND 7410',()=>DEMOS.gate('7410')]]},
+ {t:'2. Gate-level minimisation (two-level & multi-level)',b:`<p>Example: F(A,B,C) = Σm(1, 3, 4, 5). K-map gives <b>F = A'C + AB'</b>.</p><p><b>Two-level AND–OR:</b> 7404 makes A' and B'; 7408 makes A'C and AB'; 7432 ORs them.</p><p><b>Two-level NAND–NAND:</b> same SOP, every gate replaced by NAND (inverters = NAND with inputs tied).</p><p><b>Multi-level:</b> factor expressions, e.g. F = AB + AC + AD = A(B + C + D) — fewer gate inputs, more levels.</p><p>Verify with the Truth table tool: inputs SW1–3, output LED 1, compare with your K-map.</p>`,d:[['AND–OR (3 ICs)',DEMOS.sop],['NAND–NAND (2× 7400)',DEMOS.nandsop]]},
+ {t:'3. Adders and subtractors',b:`<p><b>Half adder:</b> Sum = A⊕B (7486), Carry = AB (7408).</p><p><b>Full adder:</b> Sum = A⊕B⊕Cin, Cout = AB + Cin(A⊕B) → 7486 + 7408 + 7432.</p><p><b>Half subtractor:</b> D = A⊕B, Borrow = A'B. <b>Full subtractor:</b> D = A⊕B⊕Bin, Bout = A'B + Bin(A⊕B)'.</p><p><b>4-bit (7483):</b> remember VCC = pin 5, GND = pin 12. For subtraction, XOR each B bit with M and feed M into C0 (2's complement): M = 1 gives A − B (carry 1 = positive result).</p>`,d:[['Half adder',DEMOS.ha],['Full adder (gates)',DEMOS.fa],['Half subtractor',DEMOS.hs],['4-bit adder 7483',DEMOS.add4],['4-bit add/subtract',DEMOS.sub4]]},
+ {t:'4. Code converters',b:`<p><b>Binary → Gray:</b> G3 = B3, G2 = B3⊕B2, G1 = B2⊕B1, G0 = B1⊕B0 (one 7486).</p><p><b>Gray → Binary:</b> B3 = G3, B2 = B3⊕G2, B1 = B2⊕G1, B0 = B1⊕G0 (chained XORs).</p><p><b>BCD → Excess-3:</b> add 0011 using a 7483 (B inputs tied to 0 0 1 1, C0 = 0). Or design with K-maps: E = A + BC + BD, D = B'C + B'D + BC'D', C = CD + C'D', B = D'.</p><p>Tip: show the BCD input on the seven-segment display by also wiring the switches to the LSD D C B A sockets.</p>`,d:[['Binary → Gray',DEMOS.b2g],['Gray → Binary',DEMOS.g2b],['BCD → Excess-3',DEMOS.ex3]]},
+ {t:'5. NAND-only, NOR-only, minimum gates',b:`<p>Example design: Y = A⊕B.</p><p><b>NAND only (4 gates, one 7400):</b> N1 = (AB)', N2 = (A·N1)', N3 = (B·N1)', Y = (N2·N3)'.</p><p><b>NOR only:</b> 4 NORs give XNOR: N1 = (A+B)', N2 = (A+N1)', N3 = (B+N1)', Y = (N2+N3)'; add a 5th NOR as an inverter for XOR.</p><p><b>Minimum gates:</b> a single 7486 gate.</p><p>Rule of thumb: AND-OR → NAND-NAND, OR-AND → NOR-NOR.</p>`,d:[['XOR from NAND',DEMOS.xornand],['XNOR from NOR',DEMOS.xnornor],['F with NAND only',DEMOS.nandsop]]},
+ {t:'6. Multiplexers and de-multiplexers',b:`<p><b>74151 (8:1):</b> D0–D7 data, select C B A (A = LSB, pin 11), strobe G' (pin 7) must be grounded. Y = pin 5, W = Y' on pin 6.</p><p><b>74153 (dual 4:1):</b> select B A shared (pins 2, 14), each half enabled by its G' LOW.</p><p><b>74155 (1:4 demux):</b> data into 1C (pin 1), 1G' grounded, select B A; outputs are active-LOW.</p><p>Implementing a function with a MUX: put the variables on the select lines and tie data inputs to 0/1 according to the truth table.</p>`,d:[['8:1 MUX 74151',DEMOS.mux],['4:1 MUX 74153',DEMOS.mux4],['1:4 DEMUX 74155',DEMOS.demux]]},
+ {t:'7. Encoders and decoders',b:`<p><b>74138 (3:8 decoder):</b> enable with G1 = 1, G2A' = G2B' = 0. Selected output goes LOW.</p><p><b>74148 (8:3 priority encoder):</b> inputs and outputs active-LOW; EI' (pin 5) grounded.</p><p><b>74147 (10:4 decimal → BCD):</b> active-LOW, outputs inverted BCD.</p><p>The trainer's built-in <b>BCD decoder + seven-segment display</b> shows any 4-bit BCD value wired to D C B A (D = MSB). Unconnected inputs read as 1, so an empty input shows blank (1111).</p>`,d:[['3:8 decoder 74138',DEMOS.dec],['8:3 encoder 74148',DEMOS.enc]]},
+ {t:'8. 4-bit binary multiplier',b:`<p>A3A2A1A0 × B3B2B1B0 = P7…P0. Make the 16 partial products a<sub>j</sub>·b<sub>i</sub> with four 7408s, then add the shifted rows with three 7483 adders:</p><ol><li>P0 = a0b0.</li><li>Adder 1: A = (a1b0, a2b0, a3b0, 0), B = (a0b1 … a3b1). Σ1 = P1.</li><li>Adder 2: A = (Σ2, Σ3, Σ4, C4 of adder 1), B = row b2. Σ1 = P2.</li><li>Adder 3: A = (Σ2, Σ3, Σ4, C4 of adder 2), B = row b3. Σ1–Σ4 = P3–P6, C4 = P7.</li></ol><p>The demo builds the full circuit (7 ICs, ~90 wires) so you can trace every connection.</p>`,d:[['Load full multiplier',DEMOS.mult]]},
+ {t:'9. Parallel adder and accumulator',b:`<p>A 7483 adds the input word (switches) to the register contents; a 74194 in load mode (S1 = S0 = 1) stores the sum on each clock. Register outputs feed back into the adder's B inputs, so every pulse does ACC ← ACC + IN.</p><p>Clear the accumulator with CLR' = 0, then set it back to 1.</p>`,d:[['Accumulator',DEMOS.acc],['4-bit adder 7483',DEMOS.add4]]},
+ {t:'10. Flip-flops: S-R, D, J-K',b:`<p><b>S'R' latch:</b> two cross-coupled 7400 NANDs. S' = 0 sets, R' = 0 resets, both 1 = hold, both 0 = invalid (Q = Q' = 1).</p><p><b>Clocked SR:</b> add two more NANDs gating S and R with CLK.</p><p><b>D (7474):</b> positive-edge. Keep PRE' (pin 4) and CLR' (pin 1) at 1.</p><p><b>JK (7476):</b> negative-edge; VCC pin 5, GND pin 13. J = K = 1 toggles. T flip-flop = JK with J = K = T.</p><p>Use a <b>pulser</b> as clock — it gives one clean, debounced pulse; a data switch may bounce in a real lab.</p>`,d:[["S'R' latch (NAND)",DEMOS.srnand],['D flip-flop 7474',DEMOS.dff],['JK flip-flop 7476',DEMOS.jk],['T flip-flop',DEMOS.tff]]},
+ {t:'11. Counters (async & sync, parallel load)',b:`<p><b>Asynchronous (ripple):</b> 7493 (0–15) or 7490 (0–9): clock into CKA (pin 14) and connect QA (pin 12) to CKB (pin 1). Ground the reset pins. Power is pin 5 / pin 10!</p><p><b>Mod-N:</b> feed the outputs that are 1 at count N into R0(1), R0(2) — e.g. mod-6 on 7493: QB → R0(1), QC → R0(2).</p><p><b>Synchronous:</b> JK flip-flops on a common clock with J = K = AND of all lower Q's; or 74161/74193.</p><p><b>Parallel load:</b> 74161 (LOAD' = 0 on a clock edge) or 74193 (LOAD' = 0, asynchronous).</p><p>Use the 1 Hz clock so you can watch the LEDs and the seven-segment display.</p><p><b>Oscilloscope:</b> clip the probe GND to 0 V, put the clock on CH1 and QA, QB, QD on CH2–CH4, set the clock to 1 kHz and press AUTOSET. Each stage has half the frequency of the one before it (frequency division) — sketch these timing diagrams in your record.</p>`,d:[['Ripple 7493',DEMOS.c93],['Decade 7490',DEMOS.c90],['Sync JK counter',DEMOS.jkc],['74161 with load',DEMOS.c161],['74193 up/down',DEMOS.c193],['Waveforms on oscilloscope',DEMOS.c93s]]},
+ {t:'12. Shift registers (SISO, SIPO, PISO, PIPO)',b:`<p><b>With 7474s:</b> Q of each stage → D of the next, common clock. SISO output = last Q; SIPO = read all Q's.</p><p><b>74194 universal:</b> S1 S0 = 00 hold, 01 shift right (SR input), 10 shift left (SL input), 11 parallel load (PIPO / PISO).</p><p><b>7495:</b> MODE = 0 shift right on CLK1, MODE = 1 parallel load on CLK2.</p><p><b>Ring counter:</b> 74194 with QD → SR, load 1000 first. <b>Johnson counter:</b> QD' (via a 7404) → SR.</p>`,d:[['74194 universal',DEMOS.sr194],['SISO / SIPO with 7474',DEMOS.siso]]},
+];
+const VIVA=[
+ [["Why are NAND and NOR called universal gates?","Any Boolean function — including NOT, AND and OR — can be built from NAND gates alone, or from NOR gates alone."],["What happens to an unconnected TTL input?","It floats HIGH and is read as logic 1. Good practice is to tie every used input to a switch, +5 V or 0 V."],["Which pins power a 14-pin 74xx chip?","Pin 14 = VCC (+5 V) and pin 7 = GND. Exceptions: 7483 (5/12), 7476 (5/13), 7490 and 7493 (5/10), 7473 (4/11)."],["Which gate outputs 1 only when its inputs differ?","XOR (7486). XNOR (74266) outputs 1 when the inputs are equal."]],
+ [["What is a K-map used for?","To minimise a Boolean expression by grouping adjacent 1s (for SOP) or 0s (for POS) in groups of 1, 2, 4, 8…"],["SOP vs POS?","SOP is an OR of AND terms (minterms); POS is an AND of OR terms (maxterms)."],["What is a don't-care condition?","An input combination that never occurs or whose output doesn't matter; it may be taken as 0 or 1 to make bigger groups."],["Why use a multi-level circuit?","Factoring can cut the number of gate inputs and ICs, at the cost of more levels and more propagation delay."]],
+ [["Sum and carry of a full adder?","S = A⊕B⊕Cin and Cout = AB + Cin(A⊕B)."],["How does a 7483 subtract?","XOR every B bit with M = 1 and feed M into C0: A + B' + 1 = A − B in 2's complement."],["What does the final carry mean when subtracting?","Carry 1: the result is positive and correct. Carry 0: the result is negative and in 2's-complement form."],["How many half adders make a full adder?","Two half adders plus one OR gate."]],
+ [["Why is Gray code used?","Only one bit changes between successive values, which avoids glitches in shaft encoders and counters."],["How do you convert binary to Gray?","The MSB stays the same; every other Gray bit is the XOR of two neighbouring binary bits."],["What is Excess-3 code?","BCD + 3 (0011). It is self-complementing, which made decimal subtraction easier."],["Is Excess-3 a weighted code?","No — it is non-weighted."]],
+ [["How do you make NOT from a NAND gate?","Tie both inputs together (or tie one input to 1)."],["How many NAND gates make an XOR?","Four."],["How do you turn AND–OR logic into NAND-only?","Replace every gate with a NAND: NAND–NAND is equivalent to AND–OR (double inversion)."],["And for NOR-only?","Start from a POS (OR–AND) form; NOR–NOR is equivalent to OR–AND."]],
+ [["What is a multiplexer?","A data selector: n select lines route one of 2ⁿ inputs to a single output."],["What does the strobe G' of the 74151 do?","It is an active-LOW enable: it must be 0 for the MUX to work; 1 forces Y = 0."],["How can an 8:1 MUX make any 3-variable function?","Put the variables on the select lines and tie each data input to 0 or 1 from the truth table."],["How is a decoder used as a de-multiplexer?","Feed the data into an enable input; the select lines decide which output receives it."]],
+ [["Encoder vs decoder?","An encoder turns 2ⁿ input lines into an n-bit code; a decoder turns an n-bit code into one of 2ⁿ output lines."],["What is a priority encoder?","When several inputs are active it outputs the code of the highest-priority one (74148, 74147)."],["Why does the selected 74138 output read 0?","Its outputs are active-LOW: the chosen line goes LOW, the rest stay HIGH."],["What does the trainer's BCD decoder do?","It converts a 4-bit BCD digit on D C B A into the seven segment signals a–g."]],
+ [["How many partial products in a 4×4 multiplier?","Sixteen — each is an AND of one A bit and one B bit."],["What is the largest product of two 4-bit numbers?","15 × 15 = 225, which needs 8 bits."],["Why are the partial-product rows shifted?","Each row is multiplied by a higher power of 2 (B1 × 2, B2 × 4, B3 × 8)."],["Which ICs does this circuit use?","Four 7408 (16 AND gates) and three 7483 4-bit adders."]],
+ [["What is an accumulator?","A register that holds a running result: each clock adds the input to what it already stores."],["Why is a register needed in the feedback path?","Without storage the adder output would feed straight back into itself — an unstable combinational loop."],["What happens on overflow?","The carry out C4 becomes 1 and the 4-bit result wraps around."],["Which ICs can store the 4 bits?","A 74175 quad D flip-flop, or a 74194 in parallel-load mode."]],
+ [["What is the invalid state of a NAND S'R' latch?","S' = R' = 0: both Q and Q' go to 1, and releasing both together leaves an unpredictable state."],["Latch vs flip-flop?","A latch responds to the level of its inputs; a flip-flop changes only on a clock edge."],["What does J = K = 1 do?","The JK flip-flop toggles on every active clock edge."],["What are PRESET and CLEAR?","Asynchronous inputs that force Q = 1 or Q = 0 regardless of the clock (active-LOW on 7474 and 7476)."]],
+ [["Asynchronous vs synchronous counter?","Ripple: each flip-flop is clocked by the previous one, so delays add up. Synchronous: all flip-flops share one clock."],["What is the modulus of a counter?","The number of states before it repeats — 10 for a decade counter."],["How do you make a mod-6 counter with a 7493?","Feed QB and QC into R0(1) and R0(2): it resets the moment it reaches 6 (0110)."],["What does each ripple stage do to the frequency?","It divides it by 2 — you can see this on the oscilloscope."]],
+ [["Name the four kinds of shift register.","SISO, SIPO, PISO and PIPO."],["What do S1 S0 select on a 74194?","00 hold, 01 shift right, 10 shift left, 11 parallel load."],["What is a ring counter?","A shift register whose output feeds back to its input, so a single 1 circulates."],["What is a Johnson counter?","A shift register with the inverted output fed back; n flip-flops give 2n states."]]];
+let LAB={i:0,j:0};
+$('#expSel').innerHTML='<option value="-1">Free workbench (open sandbox)</option>'+EXPS.map((x,i)=>`<option value="${i}">Exp ${esc(x.t)}</option>`).join('');
+function renderLab(){const i=LAB.i,box=$('#labBody');$('#expSel').value=String(i);
+  if(i<0){$('#pills').innerHTML='';$('#subT').textContent='Free workbench';$('#labBtns').hidden=true;
+    box.innerHTML=`<div class="card"><h4>Open sandbox</h4><p>Build anything you like: pick chips from the tray, wire the trainer, and use the logic probe, truth-table tool and oscilloscope to test it. The Faults tab watches for missing power, floating inputs and shorts.</p></div>`;return}
+  const x=EXPS[i],L=j=>`${i+1}${String.fromCharCode(65+j)}`;$('#labBtns').hidden=false;
+  $('#pills').innerHTML=x.d.map((d,j)=>`<button class="pill${j===LAB.j?' on':''}" data-pj="${j}" title="${esc(d[0])}">${L(j)}</button>`).join('');
+  $('#subT').textContent=`${L(LAB.j)}. ${x.d[LAB.j][0]}`;
+  box.innerHTML=`<div class="card"><h4>Objective &amp; theory</h4>${x.b}</div>${VIVA[i]?`<div class="card viva"><h4>Viva &amp; lab exam questions</h4>${VIVA[i].map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`:''}`}
+$('#expSel').onchange=e=>{LAB.i=+e.target.value;LAB.j=0;renderLab()};
+$('#p-exps').onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.pj!==undefined){LAB.j=+d.pj;renderLab()}
+  else if(d.act==='practice')startPractice(LAB.i,LAB.j);else if(d.act==='ref')EXPS[LAB.i].d[LAB.j][1]();
+  else if(d.act==='verify')verifyPractice();else if(d.act==='sol'){if(PR&&PR.src)EXPS[PR.src[0]].d[PR.src[1]][1]()}else if(d.act==='exit'){PR=null;gGd.innerHTML='';renderPractice(true)}
+  else if(d.show!==undefined)showTerms(PR.reqs[+d.show])};
+renderLab();
+
+
+$('#p-guide').innerHTML=`<h3>What this trainer is</h3><p>A <b>digital bread-board trainer</b> is a bench box that gives you everything around a breadboard that a digital circuit needs: power supplies, logic-level inputs, a clock, debounced pulses, output indicators, a display and a probe. You plug TTL chips (74LS series) into the breadboard and connect them with single-strand jumper wires.</p>
+<h3>Sections of the panel</h3><ul>
+<li><b>POWER switch + LED</b> — turns the whole trainer on.</li>
+<li><b>FIXED DC POWER SUPPLY</b> — +5 V, 0 (ground) and −5 V sockets. 74LS chips run on <b>+5 V and 0</b> only.</li>
+<li><b>VAR DC POWER SUPPLY</b> — ±3 to ±15 V from a knob, for analog parts / CMOS. Its <b>'0' is FLOATING</b>: it is not tied to the trainer ground, so link it to the fixed 0 before using it. Never power 74LS chips above 5 V.</li>
+<li><b>CLOCK GEN</b> — square-wave output, 1 Hz to 1 MHz. Use 1 Hz to watch counters with your eyes.</li>
+<li><b>PULSER 1 & 2 (MONOPULSE GEN)</b> — press the button: output goes 1 while pressed, cleanly (debounced). Use as a manual clock for flip-flops.</li>
+<li><b>MODE TTL / CMOS</b> — sets the logic-1 voltage of switches, pulsers and clock: 5 V (TTL) or 15 V (CMOS). Keep it on <b>TTL</b> for 74LS chips.</li>
+<li><b>DATA SW 1–16</b> — toggle switches; each socket gives logic 0 (left) or 1 (right).</li>
+<li><b>LED indicators 1–16</b> — each row has a GRN and a RED input socket feeding a bi-colour LED. A logic 1 lights it.</li>
+<li><b>SEVEN SEGMENT DISPLAY + BCD DECODER INPUTS</b> — two digits with built-in BCD-to-7-segment decoders. Feed D C B A (D = MSB) for the USD (tens) and LSD (units) digit.</li>
+<li><b>LOGIC PROBE</b> — connect COM to 0, touch DATA to any point: red '0' = LOW, green '1' = HIGH, neither = floating.</li>
+<li><b>Breadboard</b> — rows of 5 holes are connected vertically (a–e of a column, f–j of a column). The long red/blue rows are power rails, connected along their whole length. ICs sit across the centre channel.</li></ul>
+<h3>Lab routine (do this every time)</h3><ol><li>Power OFF. MODE on TTL.</li><li>Place the IC across the channel, notch left. Find VCC and GND in the pinout — not always 14/7 (7483: 5/12, 7476: 5/13, 7490/7493: 5/10, 7473: 4/11).</li><li>Wire +5 and 0 to the rails, then rails to VCC and GND.</li><li>Wire inputs from data switches and outputs to LEDs.</li><li>Power ON, test every input combination, fill the truth table.</li><li>If something looks wrong, check with the logic probe: power pins first, then inputs, then outputs.</li></ol>
+<h3>Using this simulator</h3><ul><li>Click a socket or hole, then another, to run a wire. Cords are coloured automatically by function (turn it off in the left panel to pick colours yourself).</li><li>Hover a hole: its connected strip lights up and the tooltip lists everything joined to it.</li><li>Right-click a wire or IC to remove it; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li><li>Unconnected TTL inputs read as 1 — just like real chips. The <b>Checks</b> tab tells you about missing power, floating inputs, shorts and wrong mode.</li><li>Wrong power or 15 V on a TTL chip burns it out, as it would in the lab.</li><li>Your board is saved in this browser automatically.</li></ul>
+<h3>Oscilloscope (on the bench, right of the trainer)</h3><p>A 4-channel digital storage scope. Clip <b>PROBE GND</b> to the circuit 0 V, then wire CH1–CH4 to the points you want to see. TIME/DIV sets how much time fits on the screen (10 divisions). TRIGGER on CH1 ↑ keeps a repeating waveform still. AUTOSET picks a time base. RUN/STOP freezes the picture. The bottom row shows the measured frequency of each channel. Use the <b>Scope</b> button on the zoom bar to jump to it.</p>
+<h3>Practice mode and Exam mode</h3><p><b>Practice</b> (the blue button in the Lab panel) clears the board and gives you a live checklist of every connection. Each line ticks off as you wire it, wrong connections are flagged, “show” points at both ends on the board, and <b>Verify circuit</b> compares your truth table with the correct one. If you use two chips of the same type, the first one you placed is #1.</p><p><b>Exam mode</b> (toolbar) hides hover hints, logic levels, the Checks tab and the checklists, so you have to work it out like in the real exam.</p>`;
+
+/* ================= OSCILLOSCOPE ================= */
+const CHC=['#ffd400','#22d3ee','#f472b6','#4ade80'];
+function rbtn(x,y,w,h,ctl){const g=el('g',{'data-ctl':ctl,cursor:'pointer'},gBoard);el('rect',{x,y,width:w,height:h,rx:6,fill:'#4b5058',stroke:'#1f2226'},g);return tx(x+w/2,y+h/2+4.5,'',12,g,{fill:'#f3f4f6'})}
+function drawScope(){const g=gBoard,X=SCX,x0=X+25,y0=90;
+  el('rect',{x:X,y:30,width:525,height:640,rx:18,fill:'#2f3339',stroke:'#14161a','stroke-width':2},g);
+  el('rect',{x:X+8,y:38,width:509,height:624,rx:13,fill:'none',stroke:'#4b5058'},g);
+  tx(X+22,64,'DIGITAL STORAGE OSCILLOSCOPE',14,g,{fill:'#e5e7eb','text-anchor':'start'});tx(X+505,64,'4 CH',12,g,{fill:'#9ca3af','text-anchor':'end'});
+  el('rect',{x:X+15,y:80,width:360,height:292,rx:6,fill:'#0b0d0f'},g);el('rect',{x:x0,y:y0,width:340,height:272,fill:'#061a10'},g);
+  for(let i=0;i<=10;i++)el('line',{x1:x0+i*34,x2:x0+i*34,y1:y0,y2:y0+272,stroke:i===5?'#2f6b48':'#153826'},g);
+  for(let j=0;j<=8;j++)el('line',{x1:x0,x2:x0+340,y1:y0+j*34,y2:y0+j*34,stroke:j%2===0?'#2f6b48':'#153826'},g);
+  UI.tr=CHC.map((c,k)=>{tx(x0+4,y0+k*68+11,'CH'+(k+1),9,g,{fill:c,'text-anchor':'start','font-weight':'400'});return el('path',{d:'',fill:'none',stroke:c,'stroke-width':2,'stroke-linejoin':'round'},g)});
+  UI.scMsg=tx(x0+170,y0+140,'',13,g,{fill:'#fca5a5'});UI.scInfo=tx(x0+336,y0+268,'',10,g,{fill:'#9ee6b8','text-anchor':'end','font-weight':'400'});
+  UI.meas=CHC.map((c,k)=>tx(X+25+k*88,398,'',11,g,{fill:c,'text-anchor':'start','font-weight':'400'}));
+  tx(X+450,106,'TIME / DIV',11,g,{fill:'#d1d5db','font-weight':'400'});UI.tdr=tx(X+450,134,'',16,g,{fill:'#fde68a'});
+  const b=(x,y,s,ctl)=>{const gg=el('g',{'data-ctl':ctl,cursor:'pointer'},g);el('circle',{cx:x,cy:y,r:13,fill:'#4b5058',stroke:'#1f2226'},gg);tx(x,y+5,s,16,gg,{fill:'#fff'})};
+  b(X+418,160,'−','td:-1');b(X+482,160,'+','td:1');
+  UI.runT=rbtn(X+398,190,104,34,'run');tx(X+450,252,'TRIGGER',11,g,{fill:'#d1d5db','font-weight':'400'});UI.trigT=rbtn(X+398,260,104,34,'trig');rbtn(X+398,312,104,34,'auto').textContent='AUTOSET';
+  tx(X+262,470,'PROBE INPUTS',12,g,{fill:'#d1d5db'});
+  CHC.forEach((c,k)=>{const x=X+60+k*92;el('circle',{cx:x,cy:530,r:17,fill:'none',stroke:c,'stroke-width':3},g);tx(x,503,'CH'+(k+1),12,g,{fill:c});sock('ch'+(k+1),x,530,'Oscilloscope CH'+(k+1)+' probe tip')});
+  el('circle',{cx:X+450,cy:530,r:17,fill:'none',stroke:'#9ca3af','stroke-width':3},g);tx(X+450,503,'PROBE GND',11,g,{fill:'#d1d5db'});sock('sgnd',X+450,530,'Oscilloscope probe ground clip (connect to circuit 0 V)');
+  tx(X+262,596,'Clip PROBE GND to the circuit 0 V, then wire the',11,g,{fill:'#9ca3af','font-weight':'400'});tx(X+262,612,'channel inputs to the points you want to watch.',11,g,{fill:'#9ca3af','font-weight':'400'});
+}
+function scopeRec(){if(noRec||!SC.run||!UI.tr)return;const v=[1,2,3,4].map(k=>{const l=lvAt(SN['ch'+k]).lvl;return l==='H'?1:l==='L'?0:2});const key=v.join('');if(key===SC.lastKey)return;SC.lastKey=key;SC.buf.push([simT,...v]);if(SC.buf.length>40000)SC.buf.splice(0,20000)}
+function chanFreq(k){const b=SC.buf;let t2=null;for(let i=b.length-1,n=0;i>0&&n<6000;i--,n++){if(b[i][k+1]===1&&b[i-1][k+1]!==1){if(t2===null)t2=b[i][0];else{const p=t2-b[i][0];return p>0&&simT-t2<3*p+.05?1/p:null}}}return null}
+const fmtF=f=>f>=1e6?(f/1e6).toFixed(2)+' MHz':f>=1e3?(f/1e3).toFixed(2)+' kHz':f.toFixed(2)+' Hz';
+const fmtT=t=>t<1e-3?Math.round(t*1e6)+' µs':t<1?Math.round(t*1e3)+' ms':t+' s';
+function scopeUI(){if(!UI.tdr)return;UI.tdr.textContent=fmtT(TDS[SC.td])+'/div';UI.runT.textContent=SC.run?'RUN':'STOPPED';UI.trigT.textContent=SC.trig?'CH1 ↑ edge':'AUTO (free)';UI.scInfo.textContent=(SC.trig?'Trig CH1 ↑':'Free run')+'  ·  '+fmtT(TDS[SC.td])+'/div'}
+function autoset(){let f=null,k=0;for(;k<4;k++){f=chanFreq(k);if(f)break}if(!f){toast('Autoset: no repeating signal found on any channel.');return}
+  const target=3/f/10;const i=TDS.findIndex(t=>t>=target);SC.td=i<0?TDS.length-1:i;SC.trig=true;SC.run=true;toast('Autoset: '+fmtF(f)+' on CH'+(k+1))}
+function drawScopeTraces(){if(!SC.run||!UI.tr)return;const x0=SCX+25,y0=90,span=TDS[SC.td]*10,buf=SC.buf,now=simT;
+  const ok=SN.sgnd===SN.g0a;UI.scMsg.textContent=ok?(S.power?'':'Trainer power is OFF'):'Probe GND not connected to circuit 0 V';
+  if(!ok){UI.tr.forEach(p=>p.setAttribute('d',''));UI.meas.forEach(m=>m.textContent='');return}
+  let start=now-span;
+  if(SC.trig)for(let i=buf.length-1;i>0;i--){const t=buf[i][0];if(t>now-.9*span)continue;if(t<now-span*30)break;if(buf[i][1]===1&&buf[i-1][1]!==1){start=t-.1*span;break}}
+  let lo=0,hi=buf.length-1,i0=-1;while(lo<=hi){const m=(lo+hi)>>1;if(buf[m][0]<=start){i0=m;lo=m+1}else hi=m-1}
+  const Yv=(k,v)=>y0+k*68+(v===1?14:v===0?54:34);
+  UI.tr.forEach((path,k)=>{let v=i0>=0?buf[i0][k+1]:2;let d=`M${x0} ${Yv(k,v)}`;for(let i=i0+1;i<buf.length&&buf[i][0]<=start+span;i++){const nv=buf[i][k+1];if(nv!==v){d+=`H${(x0+(buf[i][0]-start)/span*340).toFixed(1)}V${Yv(k,nv)}`;v=nv}}path.setAttribute('d',d+`H${x0+340}`)});
+  UI.meas.forEach((m,k)=>{const f=chanFreq(k);m.textContent='CH'+(k+1)+'  '+(f?fmtF(f):'—')})}
+
+/* ================= PRACTICE MODE ================= */
+const SEQCAT=/Flip|Count|Shift/;
+function termOf(id){if(id==='p5')return 'P';if(id==='g0a')return 'G';if(SOCKS.includes(id))return 'S:'+id;
+  const base=nodes[id].base;if(id[0]==='r'){const r=find(base);return r===SN.p5?'P':r===SN.g0a?'G':null}
+  for(const ic of S.ics)for(let p=1;p<=DEFS[ic.type].pins;p++)if(nodes[pinHole(ic,p)].base===base)return 'I:'+ic.type+':'+ic.ord+':'+p;return null}
+function termRoot(t){if(t==='P')return SN.p5;if(t==='G')return SN.g0a;if(t.startsWith('S:'))return SN[t.slice(2)];
+  const [,type,n,p]=t.split(':');const ic=S.ics.filter(x=>x.type===type)[n-1];return ic?PN[ic.id][p]:null}
+function termName(t,cnt){if(t==='P')return '+5 V';if(t==='G')return '0 V (ground)';
+  if(t.startsWith('S:')){const id=t.slice(2),m=id.match(/^(sw|ledr|ledg|pul|ch)(\d+)$/);
+    if(m)return {sw:'Data switch ',ledr:'LED ',ledg:'LED (GRN) ',pul:'Pulser ',ch:'Scope CH'}[m[1]]+m[2]+(m[1]==='ledr'?' (RED)':'');
+    return {clk:'Clock output',sgnd:'Scope probe GND',probe:'Logic probe DATA',com:'Logic probe COM',vp:'Var +VE',vn:'Var −VE',m5:'−5 V',g0b:'Var supply 0'}[id]||((id[1]==='U'?'USD':'LSD')+' input '+id.slice(3))}
+  const [,type,n,p]=t.split(':');return `${LS(type)}${cnt[type]>1?' #'+n:''} pin ${p} (${DEFS[type].names[p-1]})`}
+function makeRef(spec){const sv={ics:S.ics,wires:S.wires,sw:S.sw.slice(),power:S.power,mode:S.mode,f:S.freqIdx,td:SC.td};noRec=true;let R=null;
+  try{buildInto(spec.fn);buildNets();const cnt={};S.ics.forEach(ic=>{ic.ord=cnt[ic.type]=(cnt[ic.type]||0)+1});
+    const reqs=[],seen=new Set();
+    for(const w of S.wires){const a=termOf(w.a),b=termOf(w.b);if(!a||!b||a===b)continue;const k=[a,b].sort().join('|');if(seen.has(k))continue;seen.add(k);reqs.push([a,b])}
+    const pw=r=>/^[PG]$/.test(r[0])||/^[PG]$/.test(r[1])?0:1;reqs.sort((x,y)=>pw(x)-pw(y));
+    const terms=[...new Set(reqs.flat())],dn={};terms.forEach(t=>dn[t]=termRoot(t));
+    const ins=[];for(let i=1;i<=16;i++)if(terms.includes('S:sw'+i))ins.push(i);
+    const outs=terms.filter(t=>/^S:(led|b[UL]_|ch\d)/.test(t)).map(t=>t.slice(2));
+    const seq=S.ics.some(i=>SEQCAT.test(DEFS[i.type].cat))||terms.some(t=>/^S:(clk|pul)/.test(t));
+    let tt=null;if(!seq&&ins.length<=8&&outs.length){S.power=true;S.mode='TTL';tt=[];for(let m=0;m<(1<<ins.length);m++){S.sw=Array(16).fill(0);ins.forEach((s,j)=>S.sw[s-1]=(m>>(ins.length-1-j))&1);simulate(false);tt.push(outs.map(o=>lvAt(SN[o]).lvl==='H'?1:0))}}
+    R={name:spec.name,tips:spec.tips,reqs,dn,cnt,ins,outs,tt,puls:terms.filter(t=>/^S:pul\d/.test(t)).map(t=>t.slice(2)),clkUsed:terms.includes('S:clk')};
+    if(seq&&outs.length&&(R.puls.length||R.clkUsed)){R.steps=seqSteps(R);R.seqRef=runSeq(R,R.steps)}}
+  catch(e){console.error(e);toast('Could not build practice task: '+e.message)}
+  finally{S.ics=sv.ics;S.wires=sv.wires;S.sw=sv.sw;S.power=sv.power;S.mode=sv.mode;S.freqIdx=sv.f;SC.td=sv.td;noRec=false}
+  return R}
+function seqSteps(R){let seed=20261209;const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296};const src=R.puls.concat(R.clkUsed?['clk']:[]);const st=[];for(const v of [1,0,1]){st.push({all:v});for(let i=0;i<6;i++)st.push({p:src[i%src.length]});
+  for(let i=0;i<70;i++){if(R.ins.length&&rnd()<.4)st.push({t:R.ins[Math.floor(rnd()*R.ins.length)]});else st.push({p:src[Math.floor(rnd()*src.length)]})}}return st}
+function runSeq(R,steps){S.power=true;S.mode='TTL';S.sw=Array(16).fill(0);pul=[0,0];clk=0;S.ics.forEach(ic=>{ic.st={};ic.last={};ic.out={}});simulate(false);
+  const rec=[],read=()=>R.outs.map(o=>lvAt(SN[o]).lvl==='H'?1:0).join('');
+  for(const s of steps){if(s.all!==undefined){R.ins.forEach(i=>S.sw[i-1]=s.all);simulate(false)}else if(s.t){S.sw[s.t-1]^=1;simulate(false)}
+    else{const set=v=>{if(s.p==='clk')clk=v;else pul[+s.p.slice(3)-1]=v};set(1);simulate(false);set(0);simulate(false)}rec.push(read())}return rec}
+const stepName=s=>s.all!==undefined?'set all input switches to '+s.all:s.t?'toggle data switch '+s.t:s.p==='clk'?'one clock pulse':'press Pulser '+s.p.slice(3);
+function startPractice(i,j){CAPTURE={};EXPS[i].d[j][1]();const spec=CAPTURE.spec;CAPTURE=null;if(!spec)return;
+  const R=makeRef(spec);if(!R){rebuild();return}R.src=[i,j];
+  pushUndo();S.ics=[];S.wires=[];S.power=false;S.mode='TTL';S.sw=Array(16).fill(0);sel=null;place=null;cancelWire();PR=R;rebuild();renderPractice(true);tab('exps');$('#side').scrollTop=0;
+  toast('Practice: '+R.name+'. Board cleared and power OFF (Undo brings your old board back).',4500)}
+let prKey='';
+function renderPractice(force){const box=$('#prac');if(!box)return;if(!PR){box.innerHTML='';prKey='';return}
+  const st=PR.reqs.map(([a,b])=>{const ra=termRoot(a);return ra!=null&&ra===termRoot(b)});
+  const by={};for(const t of Object.keys(PR.dn)){const r=termRoot(t);if(r==null)continue;(by[r]=by[r]||[]).push(t)}
+  const wrong=[];for(const r in by){const g={};for(const t of by[r])(g[PR.dn[t]]=g[PR.dn[t]]||[]).push(t);const reps=Object.values(g).map(a=>a[0]);if(reps.length>1)wrong.push(reps)}
+  const icNeed=Object.entries(PR.cnt).map(([t,n])=>[t,n,S.ics.filter(i=>i.type===t).length]);
+  const key=JSON.stringify([st,wrong,icNeed,S.power,exam]);if(key===prKey&&!force)return;prKey=key;
+  const done=st.filter(Boolean).length,tot=st.length,N=t=>esc(termName(t,PR.cnt));
+  box.innerHTML=`<div class="card"><b>Practice: ${esc(PR.name)}</b><div style="font-size:13px;color:var(--mut);margin:4px 0">${esc(PR.tips||'')}</div>
+  <div style="font-size:13.5px"><b>ICs needed:</b> ${icNeed.map(([t,n,h])=>`<span style="color:${h>=n?'var(--ok)':'inherit'}">${LS(t)} ×${n}${h>=n?' ✓':''}</span>`).join(', ')} <span style="color:var(--mut)">(place anywhere across a channel)</span></div>
+  ${exam?'<p style="font-size:13.5px">Exam mode: the checklist is hidden. Wire it from memory, switch power ON, then press Verify.</p>':`<div style="font-size:13px;margin:8px 0 4px">${done} / ${tot} connections</div><div class="bar"><i style="width:${tot?done/tot*100:0}%"></i></div>
+  ${wrong.map(g=>`<div class="chk err">Wrong connection: ${g.map(N).join(' and ')} are joined, but they must not be connected to each other.</div>`).join('')}
+  <ul>${PR.reqs.map(([a,b],k)=>`<li class="${st[k]?'ok':''}"><span>${st[k]?'✓':'○'}</span><span>${N(a)} → ${N(b)}</span><button data-show="${k}">show</button></li>`).join('')}</ul>
+  <div style="font-size:13.5px;${S.power?'color:var(--ok)':''}">${S.power?'✓ Power ON':'○ Switch power ON when the wiring is done'}</div>`}
+  <div class="grp" style="margin-top:10px"><button data-act="verify">Verify circuit</button><button data-act="sol">Show solution</button><button data-act="exit">Exit practice</button></div></div>`}
+function showTerms(ts){gGd.innerHTML='';for(const t of ts){let n=null;if(t==='P')n=nodes.p5;else if(t==='G')n=nodes.g0a;else if(t.startsWith('S:'))n=nodes[t.slice(2)];
+    else{const [,type,k,p]=t.split(':');const ic=S.ics.filter(x=>x.type===type)[k-1];if(!ic){toast('Place a '+LS(type)+' on the breadboard first.');continue}n=nodes[pinHole(ic,+p)]}
+    if(n){const c=el('circle',{cx:n.x,cy:n.y,r:10,fill:'none',stroke:'#ff8a00','stroke-width':3},gGd);el('animate',{attributeName:'r',values:'7;17;7',dur:'1s',repeatCount:'indefinite'},c)}}
+  clearTimeout(gT);gT=setTimeout(()=>gGd.innerHTML='',6000)}
+function verifyPractice(){const R=PR;if(!R)return;
+  const miss=Object.entries(R.cnt).filter(([t,n])=>S.ics.filter(i=>i.type===t).length<n);
+  if(miss.length)return modal(`<h3>Not yet</h3><p>Place these ICs first: ${miss.map(([t,n])=>LS(t)+' ×'+n).join(', ')}.</p>`);
+  if(!S.power)return modal('<h3>Not yet</h3><p>Switch the trainer power ON.</p>');
+  const dead=S.ics.filter(i=>!i.powered);if(dead.length)return modal(`<h3>Not yet</h3><p>${dead.map(i=>icLabel(i)+' '+LS(i.type)+(i.burnt?' is burnt: replace it.':` has no power: check VCC (pin ${DEFS[i.type].vcc}) and GND (pin ${DEFS[i.type].gnd}).`)).join('<br>')}</p>`);
+  if(R.tt){const sv=S.sw.slice(),stt=S.ics.map(i=>JSON.stringify([i.st,i.last,i.out]));noRec=true;const got=[];
+    for(let m=0;m<R.tt.length;m++){S.sw=Array(16).fill(0);R.ins.forEach((s,j)=>S.sw[s-1]=(m>>(R.ins.length-1-j))&1);simulate(false);got.push(R.outs.map(o=>lvAt(SN[o]).lvl==='H'?1:0))}
+    S.sw=sv;S.ics.forEach((ic,k)=>{const [a,b,c]=JSON.parse(stt[k]);ic.st=a;ic.last=b;ic.out=c});noRec=false;simulate();
+    const bad=got.map((g,m)=>g.join()!==R.tt[m].join()?m:-1).filter(m=>m>=0);
+    const row=m=>`<tr>${R.ins.map((s,j)=>`<td>${(m>>(R.ins.length-1-j))&1}</td>`).join('')}<td>${R.tt[m].join(' ')}</td><td style="color:${bad.includes(m)?'var(--acc)':'var(--ok)'};font-weight:700">${got[m].join(' ')}</td></tr>`;
+    modal(`<h3>${bad.length?bad.length+' of '+got.length+' rows are wrong':'Correct! Your circuit matches the expected truth table.'}</h3><p style="font-size:13px;color:var(--mut)">All other switches held at 0. Outputs, left to right: ${R.outs.map(o=>esc(termName('S:'+o,R.cnt))).join(', ')}</p><div class="scroll"><table class="tt"><tr>${R.ins.map(s=>`<th>SW${s}</th>`).join('')}<th>Expected</th><th>Your circuit</th></tr>${got.map((_,m)=>row(m)).join('')}</table></div>`)}
+  else if(R.steps){const sv=S.sw.slice(),stt=S.ics.map(i=>JSON.stringify([i.st,i.last,i.out])),c0=clk;noRec=true;const got=runSeq(R,R.steps);
+    S.sw=sv;clk=c0;pul=[0,0];S.ics.forEach((ic,k)=>{const [a,b,c]=JSON.parse(stt[k]);ic.st=a;ic.last=b;ic.out=c});noRec=false;simulate();
+    const bad=got.map((g,k)=>g!==R.seqRef[k]?k:-1).filter(k=>k>=0);const k0=bad[0];const cn=R.reqs.filter(([a,b])=>{const ra=termRoot(a);return ra!=null&&ra===termRoot(b)}).length,cw=cn<R.reqs.length&&!bad.length?`<p class="chk warn">Behaviour matched, but only ${cn} of ${R.reqs.length} connections match the reference — an unused input may be left floating (TTL reads it as 1). Check the checklist.</p>`:'';
+    modal(`<h3>${bad.length?'Behaviour test failed at step '+(k0+1)+' of '+got.length:'Correct! Your circuit passed the '+got.length+'-step behaviour test.'}</h3><p style="font-size:13px;color:var(--mut)">The test powers the board up, then presses pulsers / clocks and flips input switches in a fixed sequence, comparing every output after each step with the reference circuit. Outputs: ${R.outs.map(o=>esc(termName('S:'+o,R.cnt))).join(', ')}</p>${cw}${bad.length?`<div class="scroll"><table class="tt"><tr><th>Step</th><th>Action</th><th>Expected</th><th>Your circuit</th></tr>${R.steps.map((s,k)=>[s,k]).slice(Math.max(0,k0-4),k0+3).map(([s,k])=>`<tr><td>${k+1}</td><td style="text-align:left">${stepName(s)}</td><td>${R.seqRef[k]}</td><td style="font-weight:700;color:${got[k]===R.seqRef[k]?'var(--ok)':'var(--acc)'}">${got[k]}</td></tr>`).join('')}</table></div>`:''}`)}
+  else{const st=R.reqs.map(([a,b])=>{const ra=termRoot(a);return ra!=null&&ra===termRoot(b)});const n=st.filter(Boolean).length;
+    modal(`<h3>${n===st.length?'All '+n+' connections match the reference circuit.':n+' of '+st.length+' connections are done.'}</h3><p>This is a sequential circuit (flip-flops, counters or registers), so also test its behaviour by hand: ${esc(R.tips||'')}</p>`)}}
+
+/* ================= TRUTH TABLE ================= */
+function truthTable(){const ins=[],outs=[];for(let i=1;i<=16;i++)if(S.wires.some(w=>w.a==='sw'+i||w.b==='sw'+i))ins.push(i);
+  for(let i=1;i<=16;i++)for(const k of ['ledr','ledg'])if(S.wires.some(w=>w.a===k+i||w.b===k+i))outs.push(k+i);
+  if(!S.power){modal('<h3>Truth table</h3><p>Turn the trainer power ON first.</p>');return}
+  if(!ins.length||!outs.length){modal('<h3>Truth table</h3><p>Wire at least one data switch as an input and one LED as an output.</p>');return}
+  if(ins.length>8){modal(`<h3>Truth table</h3><p>${ins.length} switches are wired — the tool handles up to 8 inputs (256 rows).</p>`);return}
+  noRec=true;const save_=S.sw.slice(),stt=S.ics.map(i=>JSON.stringify([i.st,i.last,i.out]));const rows=[];
+  for(let m=0;m<(1<<ins.length);m++){ins.forEach((s,j)=>S.sw[s-1]=(m>>(ins.length-1-j))&1);simulate(false);rows.push([ins.map(s=>S.sw[s-1]),outs.map(o=>lvAt(SN[o]).lvl==='H'?1:0)])}
+  S.sw=save_;S.ics.forEach((ic,k)=>{const [a,b,c]=JSON.parse(stt[k]);ic.st=a;ic.last=b;ic.out=c});noRec=false;simulate();
+  const seq=S.ics.some(i=>/Flip|Count|Shift/.test(DEFS[i.type].cat));
+  modal(`<h3>Truth table</h3>${seq?'<p class="chk warn">This circuit has flip-flops / counters, so outputs depend on stored state — the table only makes sense for combinational logic.</p>':''}<p style="font-size:13px;color:var(--mut)">Inputs: switches in number order (first = MSB). Outputs: wired LED sockets.</p><div class="scroll"><table class="tt"><tr>${ins.map(s=>`<th>SW${s}</th>`).join('')}<th style="background:none;border:0"></th>${outs.map(o=>`<th>LED${o.slice(4)} ${o[3]==='r'?'R':'G'}</th>`).join('')}</tr>${rows.map(([a,b])=>`<tr>${a.map(v=>`<td>${v}</td>`).join('')}<td style="border:0"></td>${b.map(v=>`<td style="font-weight:700;color:${v?'var(--ok)':'var(--mut)'}">${v}</td>`).join('')}</tr>`).join('')}</table></div>`)}
+
+/* ================= MODAL / TOAST ================= */
+function modal(html){$('#mbox').innerHTML=html+'<div style="text-align:right;margin-top:12px"><button id="mClose">Close</button></div>';$('#modal').style.display='flex';$('#mClose').onclick=closeModal}
+function closeModal(){$('#modal').style.display='none'}
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeModal()};
+let tT;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(tT);tT=setTimeout(()=>t.style.display='none',ms)}
+
+/* ================= TOOLBAR ================= */
+const CNAMES=['Red (+5V)','Black (GND)','Yellow (Input)','Green (Output)','Blue (Signal)','Orange (Jumper)','White (Probe)','Purple (Clock)'];
+function renderColors(){$('#colors').innerHTML=COLORS.map((c,i)=>`<button class="sw${c===wcolor?' sel':''}" data-c="${c}" style="background:${c}" title="${CNAMES[i]}" aria-label="${CNAMES[i]}"></button>`).join('');$('#cname').textContent=CNAMES[COLORS.indexOf(wcolor)]}
+renderColors();$('#colors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;wcolor=b.dataset.c;renderColors()};
+$('#autoc').onchange=e=>{autoC=e.target.checked};
+document.querySelector('.tools').onclick=e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)};
+$('#bHelp').onclick=()=>tour();
+function tour(){modal(`<h3>Welcome to the Digital Bread-Board Trainer Simulator</h3><p>Practise every experiment of your digital logic lab on a virtual copy of the trainer. Everything works like the real board: chips need +5 V and 0 V wired by hand, open TTL inputs read as 1, and wrong power burns a chip.</p>
+<div class="steps"><div><b>1 · Power the breadboard</b>Run cords from <b>+5</b> and <b>0</b> (fixed supply) to the red and blue rails.</div><div><b>2 · Place chips</b>Pick an IC in the left tray and click across a breadboard channel. Notch on the left, pin 1 bottom-left.</div><div><b>3 · Wire it up</b>Click a socket or hole, then another. Hover any hole to see what it is connected to.</div><div><b>4 · Power ON and test</b>Flip the data switches, watch the LEDs, probe points with <kbd>P</kbd>, view waveforms on the scope.</div></div>
+<p>The <b>Lab</b> panel on the right has every experiment: load a reference circuit to study it, then press <b>Practice &amp; verify</b> to wire it yourself with a live checklist and an automatic check. Turn on <b>Exam mode</b> when you're ready to go without hints.</p>
+<table class="tt" style="width:100%"><tr><th>Key</th><th style="text-align:left">Action</th><th>Key</th><th style="text-align:left">Action</th></tr><tr><td>W</td><td style="text-align:left">Wire tool</td><td>L</td><td style="text-align:left">Show logic levels</td></tr><tr><td>I</td><td style="text-align:left">Place IC</td><td>F</td><td style="text-align:left">Fit board</td></tr><tr><td>P</td><td style="text-align:left">Logic probe</td><td>+ / −</td><td style="text-align:left">Zoom</td></tr><tr><td>R</td><td style="text-align:left">Remove tool</td><td>Ctrl+Z / Y</td><td style="text-align:left">Undo / redo</td></tr><tr><td>Esc</td><td style="text-align:left">Cancel</td><td>Delete</td><td style="text-align:left">Delete selection</td></tr></table>`)}
+$('#bUndo').onclick=undo;$('#bRedo').onclick=redo;
+$('#bClear').onclick=()=>{if(!S.ics.length&&!S.wires.length)return;pushUndo();S.ics=[];S.wires=[];sel=null;rebuild();toast('Board cleared — Undo brings it back.')};
+$('#bLevels').onclick=e=>{levels=!levels;e.target.classList.toggle('on',levels);renderWires();renderICs();simulate()};
+$('#bTT').onclick=truthTable;
+$('#wop').oninput=e=>{gW.style.opacity=e.target.value/100;$('#wopv').textContent=e.target.value+'%'};
+$('#bZi').onclick=()=>zoom(1/1.25);
+$('#bScope').onclick=()=>{const r=svg.getBoundingClientRect(),a=r.width/Math.max(1,r.height);view.h=720;view.w=view.h*a;if(view.w<600){view.w=600;view.h=600/a}view.x=SCX+262-view.w/2;view.y=350-view.h/2;setView()};
+$('#bExam').onclick=e=>{exam=!exam;e.currentTarget.classList.toggle('on',exam);if(exam&&levels){levels=false;$('#bLevels').classList.remove('on');renderWires();renderICs()}$('#bLevels').disabled=exam;hideTip();showPin($('#pinSel').value);lastChk=0;renderChecks();renderPractice(true);simulate();toast(exam?'Exam mode ON: no hover hints, logic levels, pinouts, checks or checklists.':'Exam mode OFF')};$('#bZo').onclick=()=>zoom(1.25);$('#bFit').onclick=fit;
+$('#bSave').onclick=()=>{modal(`<h3>Save / Load circuit</h3><p>Your board is saved automatically in this browser. To keep a copy elsewhere, copy this text into a file; paste one back to load it.</p><textarea id="js"></textarea><div class="grp" style="margin-top:8px"><button id="jDl" class="primary">Download .json file</button><button id="jOpen">Open .json file</button><button id="jCopy">Copy text</button><button id="jLoad">Load from text</button></div>`);
+  $('#jDl').onclick=()=>{save();const t=$('#js').value||localStorage.getItem('dbt-sim-v1')||'';try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download='dbt16-circuit.json';document.body.appendChild(a);a.click();a.remove();toast('Downloaded dbt16-circuit.json')}catch(e){toast('Download blocked here — use Copy text instead.')}};
+  $('#jOpen').onclick=()=>$('#jFile').click();
+  $('#js').value=localStorage.getItem?(()=>{try{return localStorage.getItem('dbt-sim-v1')||''}catch(e){return ''}})():'';
+  $('#jCopy').onclick=()=>{navigator.clipboard.writeText($('#js').value).then(()=>toast('Copied'),()=>{$('#js').select();toast('Press Ctrl+C to copy')})};
+  $('#jLoad').onclick=()=>{try{pushUndo();loadObj(JSON.parse($('#js').value));closeModal();toast('Circuit loaded')}catch(e){toast('That text is not a valid saved circuit.')}}};
+$('#pinSel').innerHTML=CATS.map(c=>`<optgroup label="${c}">${Object.values(DEFS).filter(d=>d.cat===c).map(d=>`<option value="${d.name}">${LS(d.name)} — ${esc(d.title)}</option>`).join('')}</optgroup>`).join('');
+$('#pinSel').onchange=e=>showPin(e.target.value);
+
+$('#jFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{pushUndo();loadObj(JSON.parse(t));closeModal();toast('Loaded '+f.name)}catch(err){toast('That file is not a saved circuit.')}});e.target.value=''};
+/* ================= CLOCK LOOP ================= */
+let lastT=performance.now();
+function frame(t){const dt=Math.min(.1,(t-lastT)/1000);lastT=t;const t0=simT;
+  if(S.power){const f=FREQS[S.freqIdx],hp=1/(2*f),a0=clkAcc;clkAcc+=dt*2*f;const n=Math.floor(clkAcc);clkAcc-=n;
+    if(n>0&&!clockUsed()){clk^=(n&1);simT=t0+dt;simulate()}
+    else if(n>0){const cap=n>400;let runs=cap?400:n;if(cap&&runs%2!==n%2)runs--;const avg=runs>2;
+      if(avg){accL=Array.from({length:16},()=>({n:0,c:null}));accN=runs}
+      for(let k=0;k<runs;k++){clk^=1;simT=cap?t0+(k+1)*hp:t0+(k+1-a0)*hp;simulate(false);if(avg)for(let i=0;i<16;i++){const c=ledColor(i);if(c){accL[i].n++;accL[i].c=c}}}
+      if(cap)clkAcc=0;else simT=t0+dt;updateView();accL=null}
+    else simT=t0+dt}
+  else simT=t0+dt;
+  drawScopeTraces();requestAnimationFrame(frame)}
+
+/* ================= INIT ================= */
+drawBoard();drawScope();renderICList();showPin('7408');setHint();
+let saved=null;try{saved=JSON.parse(localStorage.getItem('dbt-sim-v1')||'null')}catch(e){}
+if(saved)loadObj(saved);else rebuild();
+requestAnimationFrame(()=>{fit();requestAnimationFrame(frame)});
+try{if(!localStorage.getItem('dbt-seen')){localStorage.setItem('dbt-seen','1');setTimeout(tour,400)}}catch(e){}
+window.__sim={S,DEMOS,simulate,NVget:()=>NV,SN:()=>SN,lvAt,DEFS,T:()=>simT,SC,frame};
+}
+</script>
+</body>
+</html>
