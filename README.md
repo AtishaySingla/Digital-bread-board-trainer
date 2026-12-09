@@ -1,12 +1,28 @@
 # Digital Bread-Board Trainer Simulator
 
-A virtual digital bread-board trainer that runs in your browser. Practise the experiments of a digital logic lab — where every wire goes, which pins power each chip, how the outputs should behave — before you sit at the real trainer.
+### ▶ [Open the simulator — atishaysingla.github.io/Digital-bread-board-trainer](https://atishaysingla.github.io/Digital-bread-board-trainer/)
+
+It's free and runs in your browser, with nothing to install and no sign-up. It works best on a laptop or desktop.
+
+---
+
+A virtual digital bread-board trainer for practising the experiments of a digital logic lab. Learn where every wire goes, which pins power each chip and how the outputs should behave, before you sit at the real trainer.
+
+## Get started in 1 minute
+
+1. **[Open the simulator](https://atishaysingla.github.io/Digital-bread-board-trainer/)**. A short welcome tour explains the basics.
+2. In the **Lab** panel on the right, pick an experiment and click **Load reference** to see a working circuit.
+3. Click **Practice & verify** to wire it yourself. A checklist ticks off each connection, and **Verify circuit** tells you if it works.
+4. Switch on **Exam mode** when you're ready to practise without any hints.
 
 ## What's on the board
 
-- **Trainer panel:** fixed DC supply (+5 V, 0, −5 V), variable DC supply, power switch, TTL/CMOS mode switch, 16 data switches, 16 bi-colour LED indicators, two debounced pulsers, a clock generator (1 Hz – 1 MHz), a two-digit seven-segment display with BCD decoders, and a logic probe.
+- **Trainer panel:**
+  - power: fixed DC supply (+5 V, 0, −5 V), variable DC supply, power switch, TTL/CMOS mode switch
+  - inputs: 16 data switches, two debounced pulsers, a clock generator (1 Hz – 1 MHz)
+  - outputs: 16 bi-colour LED indicators, a two-digit seven-segment display with BCD decoders, a logic probe
 - **Breadboard:** two terminal blocks with power rails. Hover any hole to see which holes it is connected to and everything wired to it.
-- **4-channel oscilloscope (add-on):** switch it on from the left panel when you need it. It has time/div, trigger, autoset and a frequency readout, for timing diagrams of counters and shift registers.
+- **4-channel oscilloscope (add-on):** switch it on from the left panel to see timing diagrams of counters and shift registers.
 - **37 TTL chips:** 7400, 7402, 7404, 7408, 7410, 7411, 7420, 7427, 7432, 7486, 74266, 7483, 74283, 7485, 74151, 74153, 74157, 74155, 74138, 74139, 74147, 74148, 7474, 7476, 7473, 74112, 74175, 74279, 7490, 7493, 74161, 74163, 74193, 7495, 74194, 74164 and 74165. Each has a pinout sheet.
 
 ## Behaves like real hardware
@@ -17,7 +33,7 @@ A virtual digital bread-board trainer that runs in your browser. Practise the ex
 - Wrong power, reversed supply or 15 V in CMOS mode burns the chip.
 - The **Faults** tab explains what is wrong.
 
-## Lab experiments
+## Lab experiments covered
 
 1. Logic gates: NOT, AND, OR, NAND, NOR, XOR, XNOR
 2. Gate-level minimisation (two-level and multi-level)
@@ -33,23 +49,17 @@ A virtual digital bread-board trainer that runs in your browser. Practise the ex
 12. Shift registers: SISO, SIPO, PISO, PIPO, universal
 
 Each experiment comes with:
-
 - **Theory and wiring steps.**
 - **Load reference:** a working circuit to study wire by wire.
-- **Practice & verify:** the board clears and a live checklist ticks off each connection as you make it. Verify then checks your truth table, or runs a step-by-step behaviour test for flip-flops, counters and shift registers.
-- **Viva questions** with answers.
+- **Practice & verify:** a live checklist of every connection. Verify checks the truth table, or runs a step-by-step behaviour test for flip-flops, counters and shift registers.
 
-## Study tools
+## Handy tools
 
-- **Exam mode:** hides hover hints, logic levels, pinouts, fault checks and checklists, like the real exam.
+- **Easy wiring:** click a socket or hole and then another, or press, drag and release. Clicking a chip pin puts the wire in a free hole of the same strip. Wires colour themselves by what they connect.
 - **Truth table:** builds the full table of whatever you have wired.
-- **Handheld logic probe:** touch any point to read it.
-- **Show logic levels:** colours every wire end by its value.
-- **Easy wiring:** click a socket or hole and then another, or press, drag and release. Clicking a chip pin or a used hole puts the wire in a free hole of the same strip. Wires colour themselves by what they connect.
-- **Full screen:** one click (or F) gives the board the whole screen.
-- **Auto-save:** your circuit is saved automatically in your browser.
-
-## Keyboard shortcuts
+- **Handheld logic probe:** touch any point to read 0 or 1.
+- **Full screen:** one click, or press F.
+- **Auto-save:** your circuit stays in your browser between visits.
 
 | Key | Action | Key | Action |
 |---|---|---|---|
@@ -59,10 +69,10 @@ Each experiment comes with:
 | R | Remove tool | Ctrl+Z / Ctrl+Y | Undo / redo |
 | Esc | Cancel | Delete | Delete selection |
 
-## Running it
+## Run it offline
 
-The whole app is a single `index.html` file with no dependencies to install: open it in any modern browser.
+Download `index.html` from this repository and open it in any modern browser. The whole app is that one file.
 
 ## Disclaimer
 
-This is an unofficial educational project. It is not made by, endorsed by, or affiliated with any trainer manufacturer; the board layout is reproduced only so students can practise on a familiar panel.
+This is an independent educational project. It is not made by, endorsed by, or affiliated with any trainer kit manufacturer.
