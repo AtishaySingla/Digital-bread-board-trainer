@@ -21,7 +21,7 @@ A virtual digital bread-board trainer for practising the experiments of a digita
   - power: fixed DC supply (+5 V, 0, −5 V), variable DC supply, power switch, TTL/CMOS mode switch
   - inputs: 16 data switches, two debounced pulsers, a clock generator (1 Hz – 1 MHz)
   - outputs: 16 bi-colour LED indicators, a two-digit seven-segment display with BCD decoders, a logic probe
-- **Breadboard:** two terminal blocks with power rails. Hover any hole to see which holes it is connected to and everything wired to it.
+- **Breadboard:** two terminal blocks with power rails. Hover any hole and every hole connected to it lights up.
 - **4-channel oscilloscope (add-on):** switch it on from the left panel to see timing diagrams of counters and shift registers.
 - **37 TTL chips:** 7400, 7402, 7404, 7408, 7410, 7411, 7420, 7427, 7432, 7486, 74266, 7483, 74283, 7485, 74151, 74153, 74157, 74155, 74138, 74139, 74147, 74148, 7474, 7476, 7473, 74112, 74175, 74279, 7490, 7493, 74161, 74163, 74193, 7495, 74194, 74164 and 74165. Each has a pinout sheet.
 
