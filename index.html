@@ -171,6 +171,7 @@ table.tt td,table.tt th{border:1px solid var(--line);padding:3px 8px;text-align:
       <div id="sel"></div>
       <div class="lbl"><span id="trayT">74xx TTL IC tray</span><span style="color:#93c5fd">Click to place</span></div>
       <input id="icq" type="search" placeholder="Search 7400, 7483, mux, counter…">
+      <p id="icnone" hidden style="font-size:12.5px;color:var(--mut);margin:10px 2px"></p>
       <div id="icl"></div>
     </div>
   </aside>
@@ -694,9 +695,29 @@ function renderSel(){const el_=$('#sel');if(sel&&sel.ic){const ic=S.ics.find(x=>
     $('#sDel').onclick=delSel;$('#sPin').onclick=()=>{showPin(ic.type);tab('pin')};if(ic.burnt)$('#sRep').onclick=()=>{ic.burnt=false;ic.st={};ic.last={};renderICs();simulate()}}
   else if(sel&&sel.w)el_.innerHTML=`<div class="card">Wire selected. <button id="sDel">Delete wire</button></div>`,$('#sDel').onclick=delSel;
   else el_.innerHTML=''}
-$('#icq').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#icl [data-ic]').forEach(b=>b.hidden=!!q&&!b.dataset.k.includes(q));document.querySelectorAll('#icl h3').forEach(h=>{const g=h.nextElementSibling;const any=[...g.children].some(b=>!b.hidden);h.hidden=g.hidden=!any})};
+const SYN={'7400':'nand gate universal','7402':'nor gate universal','7404':'not inverter gate','7408':'and gate','7432':'or gate','7486':'xor exclusive gate','74266':'xnor exclusive gate',
+ '7410':'nand gate three','7411':'and gate three','7427':'nor gate three','7420':'nand gate four',
+ '7483':'adder add sum full parallel arithmetic','74283':'adder add sum full parallel arithmetic','7485':'comparator compare magnitude arithmetic',
+ '74151':'mux multiplexer selector','74153':'mux multiplexer selector','74157':'mux multiplexer selector','74155':'demux demultiplexer decoder',
+ '74138':'decoder demux demultiplexer','74139':'decoder demux demultiplexer','74148':'encoder priority','74147':'encoder priority bcd decimal',
+ '7474':'d flip flop flipflop ff register','7476':'jk flip flop flipflop ff toggle t','7473':'jk flip flop flipflop ff toggle t','74112':'jk flip flop flipflop ff toggle t',
+ '74175':'d flip flop flipflop ff register accumulator','74279':'sr latch flip flop flipflop',
+ '7490':'counter decade bcd ripple asynchronous async mod','7493':'counter binary ripple asynchronous async mod','74161':'counter synchronous sync binary load',
+ '74163':'counter synchronous sync binary load','74193':'counter up down synchronous sync load',
+ '7495':'shift register','74194':'shift register universal','74164':'shift register sipo serial','74165':'shift register piso parallel'};
+const icTok=d=>(d.title+' '+(SYN[d.name]||'')).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+function icMatch(d,q){return q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).every(w=>{
+  const m=w.match(/^74(?:ls|hct|hc|als|as|s|f)?(\d*)$/)||w.match(/^(?:ls|hct|hc)(\d+)$/);
+  if(m||/^\d+$/.test(w)){const n=m?m[1]:w;return d.name.slice(2).startsWith(n)||d.name.startsWith(w)}
+  return icTok(d).some(t=>w.length===1?t===w:t.startsWith(w))})}
+function icSearch(){const q=$('#icq').value.trim();let n=0;
+  document.querySelectorAll('#icl [data-ic]').forEach(b=>{const ok=!q||icMatch(DEFS[b.dataset.ic],q);b.hidden=!ok;if(ok)n++});
+  document.querySelectorAll('#icl h3').forEach(h=>{const g=h.nextElementSibling;const any=[...g.children].some(b=>!b.hidden);h.hidden=g.hidden=!any});
+  $('#icnone').hidden=n>0;$('#icnone').textContent=n?'':`No chip matches “${q}”. Try a number like 7408, or a word like counter, mux or flip-flop.`}
+$('#icq').oninput=icSearch;
+$('#icq').onkeydown=e=>{if(e.key==='Enter'){const b=[...document.querySelectorAll('#icl [data-ic]')].find(x=>!x.hidden);if(b)b.click()}else if(e.key==='Escape'){$('#icq').value='';icSearch();$('#icq').blur()}};
 function renderICList(){$('#trayT').textContent=`74xx TTL IC tray (${Object.keys(DEFS).length})`;
-  $('#icl').innerHTML=CATS.map(cat=>`<h3>${cat}</h3><div class="ics">${Object.values(DEFS).filter(d=>d.cat===cat).map(d=>{const odd=d.vcc!==d.pins||d.gnd!==d.pins/2;return `<button class="icr" data-ic="${d.name}" data-k="${esc((d.name+' '+LS(d.name)+' '+d.title+' '+d.cat+' '+d.desc).toLowerCase())}" title="${esc(d.desc)}"><span class="icn"><b>${d.name}</b><small>${esc(d.title)}</small></span>${odd?`<span class="pwr" title="Unusual power pins: VCC ${d.vcc}, GND ${d.gnd}">PWR ${d.vcc}/${d.gnd}</span>`:''}<span class="pc">${d.pins}P</span></button>`}).join('')}</div>`).join('');
+  $('#icl').innerHTML=CATS.map(cat=>`<h3>${cat}</h3><div class="ics">${Object.values(DEFS).filter(d=>d.cat===cat).map(d=>{const odd=d.vcc!==d.pins||d.gnd!==d.pins/2;return `<button class="icr" data-ic="${d.name}" title="${esc(d.desc)}"><span class="icn"><b>${d.name}</b><small>${esc(d.title)}</small></span>${odd?`<span class="pwr" title="Unusual power pins: VCC ${d.vcc}, GND ${d.gnd}">PWR ${d.vcc}/${d.gnd}</span>`:''}<span class="pc">${d.pins}P</span></button>`}).join('')}</div>`).join('');
   $('#icl').onclick=e=>{const b=e.target.closest('[data-ic]');if(!b)return;setTool('place');place=b.dataset.ic;document.querySelectorAll('.icr').forEach(x=>x.classList.toggle('sel',x===b));setHint();showPin(place);toast('Now click across a breadboard channel to place '+LS(place)+' (Shift-click to place several)')}}
 function pinSVG(type){const d=DEFS[type],h=d.pins/2,Hh=h*26+30;let s=`<svg viewBox="0 0 340 ${Hh}" xmlns="${NS}" font-family="Inter,Arial" font-size="12.5">`;
   s+=`<rect x="120" y="10" width="100" height="${h*26+8}" rx="6" fill="#202124"/><path d="M155 10 a15 15 0 0 0 30 0" fill="#555"/><text x="170" y="${Hh/2}" fill="#eee" text-anchor="middle" font-size="13" font-family="Consolas,monospace">${LS(type)}</text>`;
@@ -1012,6 +1033,19 @@ $('#bHelp').onclick=()=>tour();
 function toggleFull(){const d=document;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}const el=d.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){toast('Full screen is not available here. Press F11 instead.');return}const no=()=>toast('This browser blocked full screen here. Press F11 instead.');try{Promise.resolve(f.call(el)).catch(no)}catch(err){no();return}setTimeout(()=>{if(!(d.fullscreenElement||d.webkitFullscreenElement))no()},900)}
 function fsUI(){const on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('#bFull').classList.toggle('on',on);$('#fsT').textContent=on?'Exit full screen':'Full screen';$('#fsI').innerHTML=on?'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';setTimeout(fit,60)}
 document.addEventListener('fullscreenchange',fsUI);document.addEventListener('webkitfullscreenchange',fsUI);$('#bFull').onclick=toggleFull;
+const REPO='https://github.com/AtishaySingla/Digital-bread-board-trainer';
+function starAsk(){if(document.querySelector('#modal').style.display==='flex')return;
+  modal(`<div style="text-align:center;padding:4px 6px 0">
+  <svg viewBox="0 0 220 120" width="220" height="120" aria-hidden="true" style="display:block;margin:0 auto 6px"><g fill="#c9ccd0">${[0,1,2,3,4,5,6].map(i=>`<rect x="${52+i*18}" y="20" width="8" height="12" rx="1"/><rect x="${52+i*18}" y="88" width="8" height="12" rx="1"/>`).join('')}</g>
+  <rect x="40" y="30" width="140" height="60" rx="6" fill="#202124" stroke="#000"/><path d="M40 52a8 8 0 0 1 0 16" fill="#555"/><text x="112" y="66" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="17" fill="#e8e8e8">74LS★</text>
+  <path d="M178 6l5.9 12 13.1 1.9-9.5 9.3 2.2 13.1-11.7-6.2-11.7 6.2 2.2-13.1-9.5-9.3 13.1-1.9z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/></svg>
+  <h3 style="margin:4px 0 8px">Psst… this chip runs on GitHub stars</h3>
+  <p style="margin:0 auto 6px;max-width:440px">The <b>74LS★</b> is the rarest IC in the lab: its only input is a ⭐ on GitHub, and its output is a happier simulator. If this board saved you from a burnt 7400 (or a viva panic), give the repo a star — it takes two seconds and helps other students find it.</p>
+  <p style="font-size:12.5px;color:var(--mut);margin:0 0 4px">Floating inputs read as 1. Floating stars read as 0. Just saying.</p></div>
+  <div class="grp" style="justify-content:center;margin-top:14px"><a id="sGo" class="primary" href="${REPO}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;text-decoration:none;font-weight:700">⭐ Star it on GitHub</a><button id="sLater">Maybe after my exam</button><button id="sDone" style="background:transparent;border-color:transparent;color:var(--mut)">I already starred it</button></div>`);
+  const mc=$('#mClose');if(mc)mc.parentElement.remove();
+  const done=()=>{try{localStorage.setItem('dbt-starred','1')}catch(e){}closeModal()};
+  $('#sGo').onclick=()=>{done();setTimeout(()=>toast('Thank you! Your star just powered up the 74LS★.'),150)};$('#sDone').onclick=()=>{done();toast('Legend. Thanks for the star!')};$('#sLater').onclick=closeModal}
 function tour(){modal(`<h3>Welcome to the Digital Bread-Board Trainer Simulator</h3><p>Practise every experiment of your digital logic lab on a virtual copy of the trainer. Everything works like the real board: chips need +5 V and 0 V wired by hand, open TTL inputs read as 1, and wrong power burns a chip.</p>
 <div class="steps"><div><b>1 · Power the breadboard</b>Run cords from <b>+5</b> and <b>0</b> (fixed supply) to the red and blue rails.</div><div><b>2 · Place chips</b>Pick an IC in the left tray and click across a breadboard channel. Notch on the left, pin 1 bottom-left.</div><div><b>3 · Wire it up</b>Click a socket or hole, then another — or press, drag and release. Clicking a chip pin puts the wire in a free hole of that pin's strip.</div><div><b>4 · Power ON and test</b>Flip the data switches, watch the LEDs, probe points with <kbd>P</kbd>, view waveforms on the scope.</div></div>
 <p>The <b>Lab</b> panel on the right has every experiment: load a reference circuit to study it, then press <b>Practice &amp; verify</b> to wire it yourself with a live checklist and an automatic check. Turn on <b>Exam mode</b> when you're ready to go without hints.</p>
@@ -1045,7 +1079,7 @@ drawBoard();drawScope();renderICList();showPin('7408');setHint();
 let saved=null;try{saved=JSON.parse(localStorage.getItem('dbt-sim-v1')||'null')}catch(e){}
 if(saved)loadObj(saved);else rebuild();
 requestAnimationFrame(()=>{fit();requestAnimationFrame(frame)});
-if(location.hash==='#preview'){DEMOS.fa();setTimeout(()=>{$('#toast').style.display='none'},50)}else try{if(!localStorage.getItem('dbt-seen')){localStorage.setItem('dbt-seen','1');setTimeout(tour,400)}}catch(e){}
+if(location.hash==='#preview'){DEMOS.fa();setTimeout(()=>{$('#toast').style.display='none'},50)}else try{if(!localStorage.getItem('dbt-seen')){localStorage.setItem('dbt-seen','1');setTimeout(tour,400)}else if(!localStorage.getItem('dbt-starred'))setTimeout(starAsk,1500)}catch(e){}
 }
 </script>
 </body>
